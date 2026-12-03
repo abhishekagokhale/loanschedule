@@ -1,0 +1,14 @@
+# Decision records
+
+Short records of significant design decisions: what was decided, why, and what else was considered. One file per decision, numbered in the order they were made.
+
+**Status values:** `Proposed`, `Accepted`, `Superseded by NNNN`.
+
+To add one, copy [`template.md`](template.md) to the next number and fill it in. Keep each record to about a page.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-python-3.11-minimum.md) | Support Python 3.11 and later | Accepted |
+| [0002](0002-mit-licence.md) | Licence under MIT | Accepted |
+| [0003](0003-versioning.md) | First release is 0.1; major and minor releases only | Accepted |
+| [0004](0004-zero-runtime-dependencies.md) | No runtime dependencies in the core library | Accepted |
