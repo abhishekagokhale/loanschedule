@@ -68,7 +68,7 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 
 ### Definition of done
 - [ ] Known-answer data written and reviewed first, where figures are involved
-- [ ] Unit tests for every new public name; property and architecture tests extended
+- [ ] Unit tests for every new public name, each with a docstring stating the scenario and why it matters; property and architecture tests extended
 - [ ] Docstrings, with an example, on every new public class, method and function
 - [ ] User docs updated: README and/or the relevant page in `docs/guides/`
 - [ ] A decision record in `docs/design/decisions/` if the slice makes a design decision
@@ -113,6 +113,15 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
 - **No underscore on standalone functions.** Module-level and nested helper functions have plain names. Underscore-prefixed private methods inside classes are fine. Internal code lives in `loanschedule/internal/` instead.
 - **Money is `Decimal`, never `float`.**
 - **Spelling:** US spelling in code (`amortization`), UK spelling in prose and docs (`amortisation`).
+- **Every test has a docstring** saying what it checks, in one plain sentence (the scenario), followed where useful by `Why:` and what would go wrong if it weren't tested. Ruff enforces that the docstring exists; reviewers check it's clear. For example:
+  ```python
+  def test_round_money_ignores_global_decimal_settings() -> None:
+      """Rounding gives the same result when the caller's global decimal context is unusual.
+
+      Why: Other code in the user's program can change ``decimal`` settings; schedules mustn't change.
+      """
+  ```
+- **Fixtures** describe the scenario they represent, the expected outcome and the source of any figures.
 - **Docstrings** use the Google style, with an `Example:` section. Examples are run as tests (`--doctest-modules`), so they must be correct.
 - **Internal code** lives in `loanschedule/internal/`. It may import `loanschedule.errors` but nothing else from the package (enforced by an architecture test).
 

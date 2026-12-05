@@ -15,26 +15,38 @@ INTERNAL_PACKAGE = "loanschedule.internal"
 
 
 def test_public_api_is_declared() -> None:
-    """``__all__`` lists the public API explicitly, and every listed name exists."""
+    """Every name listed in ``loanschedule.__all__`` actually exists in the package.
+
+    Why: A listed-but-missing name breaks ``from loanschedule import *`` and the API reference.
+    """
     assert isinstance(loanschedule.__all__, list)
     for name in loanschedule.__all__:
         assert hasattr(loanschedule, name), f"{name} is in __all__ but not defined"
 
 
 def test_public_api_has_no_duplicates() -> None:
-    """Each public name appears in ``__all__`` only once."""
+    """No name appears twice in ``loanschedule.__all__``.
+
+    Why: Duplicates hide copy-paste mistakes when the public API list is edited.
+    """
     assert len(loanschedule.__all__) == len(set(loanschedule.__all__))
 
 
 def test_nothing_internal_is_exported() -> None:
-    """Names defined under ``loanschedule.internal`` are never part of the public API."""
+    """No public name comes from the ``loanschedule.internal`` package.
+
+    Why: Exported internals become part of the public API, so they could no longer change freely.
+    """
     for name in loanschedule.__all__:
         module = getattr(getattr(loanschedule, name), "__module__", "") or ""
         assert not module.startswith(INTERNAL_PACKAGE), f"{name} comes from {module}"
 
 
 def test_every_module_imports_cleanly() -> None:
-    """Every module in the package can be imported on its own (no circular imports)."""
+    """Every module in the package imports on its own.
+
+    Why: Catches circular imports and import-time errors that only appear in some import orders.
+    """
     for module_info in pkgutil.walk_packages(loanschedule.__path__, prefix="loanschedule."):
         importlib.import_module(module_info.name)
 
@@ -49,15 +61,18 @@ PUBLIC_API = [
 
 
 def test_public_api_is_exactly_as_documented() -> None:
-    """Public names are added on purpose, never by accident."""
+    """The public API matches the documented ``PUBLIC_API`` list exactly.
+
+    Why: Public names should only ever be added on purpose, with docs, never as a side effect.
+    """
     assert sorted(loanschedule.__all__) == sorted(PUBLIC_API)
 
 
 def test_internal_modules_only_depend_on_errors() -> None:
-    """Internal helpers may use ``loanschedule.errors`` but nothing else in the package.
+    """Internal modules import nothing from the package except ``loanschedule.errors``.
 
-    This keeps internal code at the bottom of the dependency graph, so public modules can
-    use it without creating circular imports.
+    Why: Keeps internal helpers at the bottom of the dependency graph, so public modules can use
+    them without circular imports.
     """
     internal = importlib.import_module(INTERNAL_PACKAGE)
     for module_info in pkgutil.walk_packages(internal.__path__, prefix=f"{INTERNAL_PACKAGE}."):
