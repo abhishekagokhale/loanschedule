@@ -1,0 +1,4 @@
+# Store and check out every text file with LF line endings on all platforms,
+# whatever git's core.autocrlf setting is. This matches the mixed-line-ending
+# pre-commit hook and stops Windows checkouts converting files to CRLF.
+* text=auto eol=lf
