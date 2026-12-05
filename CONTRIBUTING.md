@@ -77,6 +77,34 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 - [ ] CI green: ruff, `mypy --strict`, tests with branch coverage of at least 95%
 - [ ] `uv.lock` committed if dependencies changed
 
+## Releasing
+
+Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), published with PyPI **Trusted Publishing**, so no API tokens are stored anywhere. See decision records [0003](docs/design/decisions/0003-versioning.md) and [0006](docs/design/decisions/0006-publishing-with-trusted-publishing.md).
+
+### Rehearse (any time)
+1. **Actions → Release → Run workflow** on `main`.
+2. The workflow builds a development version (for example `0.1.0.dev7`) and publishes it to **TestPyPI only**.
+3. Check it installs:
+   ```powershell
+   uv run --isolated --no-project --index https://test.pypi.org/simple/ --with "loanschedule==0.1.0.dev7" python -c "import loanschedule; print(loanschedule.__version__)"
+   ```
+
+### Release X.Y
+1. Close or move every open issue in the `vX.Y` milestone.
+2. Check `__version__` in `src/loanschedule/__init__.py` is `"X.Y.0"`, and date the `CHANGELOG.md` entry.
+3. Tag and push:
+   ```bash
+   git tag vX.Y
+   git push origin vX.Y
+   ```
+4. The workflow checks the tag matches the package version, then publishes to TestPyPI.
+5. **Approve** the `pypi` deployment in the workflow run to publish to PyPI.
+6. Create a GitHub Release from the tag, with notes comparing what was planned with what shipped.
+
+### One-off setup (already done)
+- Pending Trusted Publishers on PyPI (environment `pypi`) and TestPyPI (environment `testpypi`) for `release.yml`.
+- GitHub environments `testpypi`, and `pypi` with a required reviewer and only `v*` tags allowed.
+
 ## Code conventions
 
 - **Keyword-only arguments everywhere.** Every public function, method and constructor uses `*` so arguments must be named.

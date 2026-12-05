@@ -1,0 +1,88 @@
+# Publishes loanschedule with PyPI Trusted Publishing (no API tokens).
+#
+#   Rehearsal:  Actions → Release → Run workflow
+#               builds a development version (e.g. 0.1.0.dev7) and publishes it to TestPyPI only.
+#   Release:    push a tag vX.Y (e.g. v0.1)
+#               checks the tag matches the package version, publishes to TestPyPI,
+#               then to PyPI once a reviewer approves the `pypi` environment.
+#
+# See CONTRIBUTING.md → Releasing, and decision record 0006.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build distributions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.11"
+
+      - name: Check the tag matches the package version
+        if: github.event_name == 'push'
+        run: python .github/scripts/check_release_version.py "${GITHUB_REF_NAME}"
+
+      - name: Use a development version for this rehearsal
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          sed -i -E 's/^__version__ = "([0-9]+\.[0-9]+\.0)"$/__version__ = "\1.dev${{ github.run_number }}"/' src/loanschedule/__init__.py
+          grep '^__version__' src/loanschedule/__init__.py
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Check distribution metadata renders on PyPI
+        run: uvx twine check --strict dist/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+
+  publish-testpypi:
+    name: Publish to TestPyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/loanschedule
+    permissions:
+      id-token: write   # required for Trusted Publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: publish-testpypi
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/loanschedule
+    permissions:
+      id-token: write   # required for Trusted Publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1

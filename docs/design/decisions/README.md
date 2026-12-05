@@ -13,3 +13,4 @@ To add one, copy [`template.md`](template.md) to the next number and fill it in.
 | [0003](0003-versioning.md) | First release is 0.1; major and minor releases only | Accepted |
 | [0004](0004-zero-runtime-dependencies.md) | No runtime dependencies in the core library | Accepted |
 | [0005](0005-dependency-management-with-uv.md) | Manage development dependencies with uv | Accepted |
+| [0006](0006-publishing-with-trusted-publishing.md) | Publish to PyPI with Trusted Publishing from GitHub Actions | Accepted |
