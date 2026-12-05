@@ -4,23 +4,48 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 
 ## Setting up
 
-- **Requirements:** Python 3.11 or later, and git.
-- **Clone and install** in a virtual environment:
+- **Requirements:** git and [uv](https://docs.astral.sh/uv/getting-started/installation/). uv installs a suitable Python for you if needed.
+  ```powershell
+  # Windows
+  winget install --id=astral-sh.uv -e
+  ```
+  ```bash
+  # macOS / Linux
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  ```
+- **Clone and create the environment:**
   ```bash
   git clone https://github.com/abhishekagokhale/loanschedule
   cd loanschedule
-  python -m venv .venv
-  # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-  python -m pip install -e ".[dev]"
-  pre-commit install
+  uv sync                      # creates .venv with the package and the locked dev tools
+  uv run pre-commit install    # runs the checks on every commit
   ```
 - **Check everything works:**
   ```bash
-  ruff check .
-  ruff format --check .
-  mypy
-  pytest --cov
+  uv run ruff check .
+  uv run ruff format --check .
+  uv run mypy
+  uv run pytest --cov
   ```
+- **Using PyCharm:** set the project interpreter to `.venv` (Settings → Python Interpreter → Add → Existing).
+
+## Managing dependencies
+
+- **The library has no runtime dependencies** (decision record [0004](docs/design/decisions/0004-zero-runtime-dependencies.md)). Don't add any to `[project] dependencies`.
+- **Development tools** live in the `dev` dependency group in `pyproject.toml`, and their exact versions are locked in **`uv.lock`**, which is committed. Everyone, and CI, uses the same versions.
+- **Common tasks:**
+
+  | Task | Command |
+  |---|---|
+  | Add a dev tool | `uv add --dev <package>` |
+  | Remove a dev tool | `uv remove --dev <package>` |
+  | Upgrade one tool | `uv lock --upgrade-package <package>` then `uv sync` |
+  | Upgrade everything | `uv lock --upgrade` then `uv sync` |
+  | Get back in step after pulling | `uv sync` |
+
+- **Always commit `pyproject.toml` and `uv.lock` together.** CI runs `uv sync --locked`, which fails if they disagree.
+- **Automatic updates:** Dependabot opens a weekly pull request for newer dev tools and GitHub Actions versions. Merge it when CI is green.
+- See decision record [0005](docs/design/decisions/0005-dependency-management-with-uv.md) for the reasoning.
 
 ## How work is organised
 
@@ -49,6 +74,7 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 - [ ] `__all__` updated if public names were added
 - [ ] `CHANGELOG.md` updated under *Unreleased*
 - [ ] CI green: ruff, `mypy --strict`, tests with branch coverage of at least 95%
+- [ ] `uv.lock` committed if dependencies changed
 
 ## Code conventions
 

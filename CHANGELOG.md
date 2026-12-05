@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - Project packaging (`pyproject.toml`, hatchling build, `src/` layout, typed package marker).
 - Continuous integration on Python 3.11–3.13, Ubuntu and Windows: linting, formatting, strict type checking, tests with 95% branch coverage.
-- Pre-commit hooks for ruff and mypy.
+- Development dependencies managed with uv: a `dev` dependency group, a committed `uv.lock`, and `uv sync --locked` in CI.
+- Dependabot updates for the lockfile and GitHub Actions.
+- Pre-commit hooks for ruff and mypy, run through uv.
+- A non-blocking ty type-check job, trialled alongside mypy.
+- A CI job that builds the package and installs it with plain pip.
 - Contributor guide and documentation folders.
-- Decision records 0001–0004: Python 3.11+, MIT licence, versioning, zero runtime dependencies.
+- Decision records 0001–0005: Python 3.11+, MIT licence, versioning, zero runtime dependencies, dependency management with uv.
