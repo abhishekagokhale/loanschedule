@@ -5,7 +5,7 @@ With pluggable amortization strategy, interest rate path or day count convention
 The library is under active development. The first release is 0.1.
 """
 
-from loanschedule.errors import (
+from loanschedule.exceptions import (
     CalculationError,
     ComponentError,
     InvalidInputError,

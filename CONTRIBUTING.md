@@ -123,7 +123,7 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
   ```
 - **Fixtures** describe the scenario they represent, the expected outcome and the source of any figures.
 - **Docstrings** use the Google style, with an `Example:` section. Examples are run as tests (`--doctest-modules`), so they must be correct.
-- **Internal code** lives in `loanschedule/internal/`. It may import `loanschedule.errors` but nothing else from the package (enforced by an architecture test).
+- **Internal code** lives in `loanschedule/internal/`. It may import `loanschedule.exceptions` but nothing else from the package (enforced by an architecture test).
 
 ## Documentation layout
 

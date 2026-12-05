@@ -74,5 +74,5 @@ class CalculationError(LoanScheduleError):
         >>> raise CalculationError("Final balance is 0.01, expected 0.00.")
         Traceback (most recent call last):
         ...
-        loanschedule.errors.CalculationError: Final balance is 0.01, expected 0.00.
+        loanschedule.exceptions.CalculationError: Final balance is 0.01, expected 0.00.
     """

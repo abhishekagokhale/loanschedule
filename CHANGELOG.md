@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
-- Exceptions: `LoanScheduleError` and its subclasses `InvalidInputError` (also a `ValueError`), `ComponentError` and `CalculationError`, exported from the package.
+- Exceptions in `loanschedule.exceptions`: `LoanScheduleError` and its subclasses `InvalidInputError` (also a `ValueError`), `ComponentError` and `CalculationError`, exported from the package.
 - Internal money handling: `Decimal`-only amounts, GBP, rounding half up to the penny, and a fixed decimal context so global `decimal` settings never change results.
 - Docstring examples now run as tests (`--doctest-modules`).
 - Every test has a docstring stating the scenario and why it matters, enforced by ruff.

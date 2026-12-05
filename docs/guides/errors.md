@@ -1,6 +1,6 @@
-# Errors
+# Errors and warnings
 
-What loanschedule's exceptions mean and what to do about each.
+What loanschedule's exceptions mean and what to do about each. They are defined in `loanschedule.exceptions` and can all be imported directly from `loanschedule`.
 
 ## One base class
 
@@ -29,7 +29,7 @@ What loanschedule's exceptions mean and what to do about each.
 
 - Errors carry extra details as **notes**, shown under the message in tracebacks:
   ```text
-  loanschedule.errors.ComponentError: MyStrategy.repayment() returned a float; expected Decimal.
+  loanschedule.exceptions.ComponentError: MyStrategy.repayment() returned a float; expected Decimal.
   Component: MyStrategy
   Repayment number: 7
   ```

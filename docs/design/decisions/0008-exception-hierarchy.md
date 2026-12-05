@@ -9,6 +9,7 @@
 - Problems fall into three groups with different fixes: bad inputs, misbehaving components (often user-written), and failures of the library's own checks.
 
 ## Decision
+- Exceptions live in **`loanschedule.exceptions`** (exported from `loanschedule` too). The module is named `exceptions`, not `errors`, because it will also hold warnings, and because NumPy, Polars, scikit-learn and requests use the same name.
 - `LoanScheduleError` is the base of everything raised on purpose.
 - Three subclasses:
   - `InvalidInputError` (also a `ValueError`): bad inputs, raised before calculating.

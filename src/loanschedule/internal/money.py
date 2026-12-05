@@ -26,7 +26,7 @@ from decimal import (
 )
 from typing import Final
 
-from loanschedule.errors import InvalidInputError
+from loanschedule.exceptions import InvalidInputError
 
 CURRENCY: Final = "GBP"
 """The only currency supported in v0.1."""
@@ -98,7 +98,7 @@ def require_decimal(*, value: object, name: str) -> Decimal:
         >>> require_decimal(value=0.045, name="annual_rate")
         Traceback (most recent call last):
         ...
-        loanschedule.errors.InvalidInputError: annual_rate must be a Decimal, not a float: floats can't represent most decimal amounts exactly. Use Decimal("0.045") instead.
+        loanschedule.exceptions.InvalidInputError: annual_rate must be a Decimal, not a float: floats can't represent most decimal amounts exactly. Use Decimal("0.045") instead.
     """  # noqa: E501
     if isinstance(value, Decimal):
         if not value.is_finite():

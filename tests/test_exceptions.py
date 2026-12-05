@@ -1,4 +1,4 @@
-"""Tests for the exception hierarchy in ``loanschedule.errors``."""
+"""Tests for the exception hierarchy in ``loanschedule.exceptions``."""
 
 import pytest
 

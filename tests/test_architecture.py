@@ -68,8 +68,8 @@ def test_public_api_is_exactly_as_documented() -> None:
     assert sorted(loanschedule.__all__) == sorted(PUBLIC_API)
 
 
-def test_internal_modules_only_depend_on_errors() -> None:
-    """Internal modules import nothing from the package except ``loanschedule.errors``.
+def test_internal_modules_only_depend_on_exceptions() -> None:
+    """Internal modules import nothing from the package except ``loanschedule.exceptions``.
 
     Why: Keeps internal helpers at the bottom of the dependency graph, so public modules can use
     them without circular imports.
@@ -88,5 +88,7 @@ def test_internal_modules_only_depend_on_errors() -> None:
             else:
                 continue
             if imported.startswith("loanschedule"):
-                allowed = imported.startswith(INTERNAL_PACKAGE) or imported == "loanschedule.errors"
+                allowed = (
+                    imported.startswith(INTERNAL_PACKAGE) or imported == "loanschedule.exceptions"
+                )
                 assert allowed, f"{module_info.name} imports {imported}"
