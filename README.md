@@ -4,16 +4,17 @@ Extensible loan amortization schedule generator with pluggable amortization stra
 
 > **Status:** under active development. The first release is **0.1**; until then the package is not on PyPI.
 
-## Planned for 0.1
+## Release plan
 
-- Build a full repayment schedule for a loan, exact to the penny, using `Decimal` arithmetic
-- Five amortization strategies: annuity, straight line, interest-only, bullet and balloon
-- Interest worked out per period or on actual days (Actual/365)
-- Plug in your own interest rate path, interest convention or amortization strategy
-- Export schedules to CSV
-- No runtime dependencies: Python 3.11+ standard library only
+| Release | Adds |
+|---|---|
+| **0.1** | A complete repayment schedule for a fixed-rate, monthly annuity loan, exact to the penny with `Decimal` arithmetic; no runtime dependencies |
+| 0.2 | Straight-line and interest-only repayment |
+| 0.3 | Bullet and balloon repayment |
+| 0.4 | Interest on actual days (Actual/365), quarterly and annual repayments |
+| 0.5 | Plug in your own interest rate path, interest convention or amortization strategy |
 
-Progress is tracked in the [v0.1 milestone](https://github.com/abhishekagokhale/loanschedule/milestone/1).
+Each release has a [milestone](https://github.com/abhishekagokhale/loanschedule/milestones). Ideas not yet planned into a release are labelled [`backlog`](https://github.com/abhishekagokhale/loanschedule/issues?q=is%3Aopen+label%3Abacklog).
 
 ## Contributing
 
