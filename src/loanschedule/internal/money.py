@@ -4,7 +4,7 @@ Every calculation in the library runs inside :func:`calculation_context`, a fixe
 context, so results never depend on the caller's global :mod:`decimal` settings.
 
 Internal module: see ``docs/guides/money-and-precision.md`` for the user-facing rules and
-decision record 0007 for the reasoning.
+decision record 0007 for the reasoning. Input checks are in ``internal/validators.py``.
 """
 
 from contextlib import AbstractContextManager
@@ -25,8 +25,6 @@ from decimal import (
     localcontext,
 )
 from typing import Final
-
-from loanschedule.exceptions import InvalidInputError
 
 CURRENCY: Final = "GBP"
 """The only currency supported in v0.1."""
@@ -75,72 +73,6 @@ def calculation_context() -> AbstractContextManager[Context]:
             rounding=ROUND_HALF_EVEN,
             traps=[InvalidOperation, DivisionByZero, Overflow],
         )
-    )
-
-
-def require_decimal(*, value: object, name: str) -> Decimal:
-    """Return ``value`` if it is a finite :class:`~decimal.Decimal`; otherwise raise.
-
-    Money and rates must be ``Decimal``: floats can't represent amounts such as 0.1 exactly,
-    and ints and strings are refused so every amount is written the same, explicit way.
-
-    Args:
-        value: The value to check.
-        name: The argument name, used in the error message.
-
-    Raises:
-        InvalidInputError: If ``value`` is not a ``Decimal``, or is NaN or infinite. The
-            message names the argument and shows the fix.
-
-    Example:
-        >>> require_decimal(value=Decimal("250000.00"), name="original_principal")
-        Decimal('250000.00')
-        >>> require_decimal(value=0.045, name="annual_rate")
-        Traceback (most recent call last):
-        ...
-        loanschedule.exceptions.InvalidInputError: annual_rate must be a Decimal, not a float: floats can't represent most decimal amounts exactly. Use Decimal("0.045") instead.
-    """  # noqa: E501
-    if isinstance(value, Decimal):
-        if not value.is_finite():
-            raise InvalidInputError(
-                f"{name} must be a finite number, not {value}. "
-                'Use an ordinary amount such as Decimal("100.00").'
-            )
-        return value
-    if isinstance(value, bool):
-        raise InvalidInputError(
-            f'{name} must be a Decimal, not a bool. Use an amount such as Decimal("100.00").'
-        )
-    if isinstance(value, float):
-        raise InvalidInputError(
-            f"{name} must be a Decimal, not a float: floats can't represent most decimal "
-            f'amounts exactly. Use Decimal("{value!r}") instead.'
-        )
-    if isinstance(value, int | str):
-        raise InvalidInputError(
-            f'{name} must be a Decimal, not {type(value).__name__}. Use Decimal("{value}") instead.'
-        )
-    raise InvalidInputError(
-        f"{name} must be a Decimal, not {type(value).__name__}. "
-        'Use an amount such as Decimal("100.00").'
-    )
-
-
-def require_rounding_mode(*, value: object, name: str) -> str:
-    """Return ``value`` if it is one of the :mod:`decimal` rounding modes; otherwise raise.
-
-    Raises:
-        InvalidInputError: If ``value`` isn't a rounding mode such as ``decimal.ROUND_HALF_UP``.
-
-    Example:
-        >>> require_rounding_mode(value=ROUND_HALF_UP, name="rounding_mode")
-        'ROUND_HALF_UP'
-    """
-    if isinstance(value, str) and value in ROUNDING_MODES:
-        return value
-    raise InvalidInputError(
-        f"{name} must be one of the decimal module's rounding modes, not {value!r}. "
-        "Use, for example, decimal.ROUND_HALF_UP."
     )
 
 
