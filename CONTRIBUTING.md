@@ -28,6 +28,7 @@ Thanks for your interest. This guide covers how to set up, how work is organised
   uv run pytest --cov
   ```
 - **Using PyCharm:** set the project interpreter to `.venv` (Settings → Python Interpreter → Add → Existing).
+- **Line endings:** the repository uses LF (Unix) line endings everywhere, enforced by `.gitattributes` and `.editorconfig`, so Windows and Linux checkouts are identical. PyCharm follows `.editorconfig` automatically.
 
 ## Managing dependencies
 
