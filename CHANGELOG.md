@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Release workflow using PyPI Trusted Publishing: manual runs rehearse on TestPyPI; `vX.Y` tags publish to TestPyPI, then PyPI after approval.
+- Release check that refuses tags not matching the package version, with tests.
+- Pre-commit validation of the Dependabot and GitHub workflow files.
+- Tests that the installed package declares the MIT licence and that its description matches the package docstring.
+- Decision record 0006: publishing with Trusted Publishing.
 - Project packaging (`pyproject.toml`, hatchling build, `src/` layout, typed package marker).
 - Continuous integration on Python 3.11–3.13, Ubuntu and Windows: linting, formatting, strict type checking, tests with 95% branch coverage.
 - Development dependencies managed with uv: a `dev` dependency group, a committed `uv.lock`, and `uv sync --locked` in CI.

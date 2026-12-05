@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "loanschedule"
 dynamic = ["version"]
-description = "Exact loan amortisation schedules with pluggable interest rate paths, day-count conventions and repayment strategies."
+description = "Extensible loan amortization schedule generator with pluggable amortization strategy, interest rate path or day count convention"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -112,7 +112,7 @@ convention = "google"
 python_version = "3.11"
 strict = true
 warn_unreachable = true
-files = ["src", "tests"]
+files = ["src", "tests", ".github/scripts"]
 
 [[tool.mypy.overrides]]
 module = ["hypothesis.*"]

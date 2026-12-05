@@ -29,3 +29,15 @@ def test_package_has_no_runtime_dependencies() -> None:
     requirements = metadata.requires("loanschedule") or []
     runtime = [req for req in requirements if "extra ==" not in req]
     assert runtime == []
+
+
+def test_licence_is_mit() -> None:
+    """The installed package declares the MIT licence (decision record 0002)."""
+    assert metadata.metadata("loanschedule")["License-Expression"] == "MIT"
+
+
+def test_description_matches_package_docstring() -> None:
+    """PyPI's one-line description and the package docstring say the same thing."""
+    description = metadata.metadata("loanschedule")["Summary"]
+    docstring = " ".join((loanschedule.__doc__ or "").split("\n\n")[:2]).replace("\n", " ")
+    assert docstring.rstrip(".").replace("generator. With", "generator with") == description
