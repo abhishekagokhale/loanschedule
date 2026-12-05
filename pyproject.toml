@@ -58,8 +58,9 @@ include = ["src/loanschedule", "tests", "README.md", "LICENSE", "CHANGELOG.md"]
 # ---------------------------------------------------------------- testing
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = ["--strict-markers", "--strict-config", "-ra"]
+testpaths = ["tests", "src"]
+# --doctest-modules runs the examples in docstrings, so documentation stays correct.
+addopts = ["--strict-markers", "--strict-config", "-ra", "--doctest-modules"]
 xfail_strict = true
 
 [tool.coverage.run]

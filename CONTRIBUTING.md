@@ -113,7 +113,8 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
 - **No underscore on standalone functions.** Module-level and nested helper functions have plain names. Underscore-prefixed private methods inside classes are fine. Internal code lives in `loanschedule/internal/` instead.
 - **Money is `Decimal`, never `float`.**
 - **Spelling:** US spelling in code (`amortization`), UK spelling in prose and docs (`amortisation`).
-- **Docstrings** use the Google style.
+- **Docstrings** use the Google style, with an `Example:` section. Examples are run as tests (`--doctest-modules`), so they must be correct.
+- **Internal code** lives in `loanschedule/internal/`. It may import `loanschedule.errors` but nothing else from the package (enforced by an architecture test).
 
 ## Documentation layout
 

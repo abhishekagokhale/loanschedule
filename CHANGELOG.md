@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Exceptions: `LoanScheduleError` and its subclasses `InvalidInputError` (also a `ValueError`), `ComponentError` and `CalculationError`, exported from the package.
+- Internal money handling: `Decimal`-only amounts, GBP, rounding half up to the penny, and a fixed decimal context so global `decimal` settings never change results.
+- Docstring examples now run as tests (`--doctest-modules`).
+- Property-based tests (Hypothesis) for rounding.
+- Guides: money and precision; errors. Decision records 0007 and 0008.
 - Release workflow using PyPI Trusted Publishing: manual runs rehearse on TestPyPI; `vX.Y` tags publish to TestPyPI, then PyPI after approval.
 - Release check that refuses tags not matching the package version, with tests.
 - Pre-commit validation of the Dependabot and GitHub workflow files.

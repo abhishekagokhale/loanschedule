@@ -3,8 +3,11 @@
 Later issues extend this file as new modules arrive.
 """
 
+import ast
 import importlib
+import importlib.util
 import pkgutil
+from pathlib import Path
 
 import loanschedule
 
@@ -34,3 +37,41 @@ def test_every_module_imports_cleanly() -> None:
     """Every module in the package can be imported on its own (no circular imports)."""
     for module_info in pkgutil.walk_packages(loanschedule.__path__, prefix="loanschedule."):
         importlib.import_module(module_info.name)
+
+
+PUBLIC_API = [
+    "CalculationError",
+    "ComponentError",
+    "InvalidInputError",
+    "LoanScheduleError",
+]
+"""The documented public API. Update this list, and the docs, when adding public names."""
+
+
+def test_public_api_is_exactly_as_documented() -> None:
+    """Public names are added on purpose, never by accident."""
+    assert sorted(loanschedule.__all__) == sorted(PUBLIC_API)
+
+
+def test_internal_modules_only_depend_on_errors() -> None:
+    """Internal helpers may use ``loanschedule.errors`` but nothing else in the package.
+
+    This keeps internal code at the bottom of the dependency graph, so public modules can
+    use it without creating circular imports.
+    """
+    internal = importlib.import_module(INTERNAL_PACKAGE)
+    for module_info in pkgutil.walk_packages(internal.__path__, prefix=f"{INTERNAL_PACKAGE}."):
+        spec = importlib.util.find_spec(module_info.name)
+        assert spec is not None
+        assert spec.origin is not None
+        tree = ast.parse(Path(spec.origin).read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                imported = node.module
+            elif isinstance(node, ast.Import):
+                imported = node.names[0].name
+            else:
+                continue
+            if imported.startswith("loanschedule"):
+                allowed = imported.startswith(INTERNAL_PACKAGE) or imported == "loanschedule.errors"
+                assert allowed, f"{module_info.name} imports {imported}"
