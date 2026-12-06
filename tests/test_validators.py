@@ -34,6 +34,16 @@ from loanschedule.internal.validators import validate_decimal, validate_rounding
             'Use Decimal("250000.00") instead.',
         ),
         (
+            "4.5%",
+            "annual_rate must be a Decimal, but received '4.5%' (str). Use a plain number "
+            'such as Decimal("100.00"), without % signs, commas or currency symbols.',
+        ),
+        (
+            "1,000.00",
+            "annual_rate must be a Decimal, but received '1,000.00' (str). Use a plain number "
+            'such as Decimal("100.00"), without % signs, commas or currency symbols.',
+        ),
+        (
             True,
             "annual_rate must be a Decimal, but received True (bool). "
             'Use an amount such as Decimal("100.00").',
@@ -51,6 +61,8 @@ def test_validate_decimal_message_states_the_received_value_and_the_fix(
     """Each wrong type is refused with the argument name, the value received, its type and the fix.
 
     Why: Users must see exactly what they passed and how to correct it, without a debugger.
+    A string is only suggested back as ``Decimal("…")`` when that would work, so ``"4.5%"``
+    and ``"1,000.00"`` get a plain-number hint instead.
     ``True`` is checked because Python treats it as the int 1, so it could otherwise slip through.
     """
     with pytest.raises(InvalidInputError, match=f"^{re.escape(expected_message)}$"):

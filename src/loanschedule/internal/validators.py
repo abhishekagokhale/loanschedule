@@ -10,10 +10,10 @@ Every ``validate_…`` function follows the same contract:
 Internal module: users see only the error messages.
 """
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from loanschedule.exceptions import InvalidInputError
-from loanschedule.internal.money import ROUNDING_MODES
+from loanschedule.internal.money import ROUNDING_MODES, calculation_context
 
 
 def validate_decimal(*, value: object, name: str) -> None:
@@ -28,7 +28,7 @@ def validate_decimal(*, value: object, name: str) -> None:
 
     Raises:
         InvalidInputError: If ``value`` is not a ``Decimal``, or is NaN or infinite. The
-            message names the argument and shows the fix.
+            message names the argument, states the value received, and shows the fix.
 
     Example:
         >>> validate_decimal(value=Decimal("250000.00"), name="original_principal")
@@ -52,9 +52,32 @@ def validate_decimal(*, value: object, name: str) -> None:
             f"{problem} Floats can't represent most decimal amounts exactly. "
             f'Use Decimal("{value!r}") instead.'
         )
-    if isinstance(value, int | str):
+    if isinstance(value, int) or (isinstance(value, str) and is_plain_number(text=value)):
         raise InvalidInputError(f'{problem} Use Decimal("{value}") instead.')
+    if isinstance(value, str):
+        raise InvalidInputError(
+            f'{problem} Use a plain number such as Decimal("100.00"), without % signs, '
+            "commas or currency symbols."
+        )
     raise InvalidInputError(f'{problem} Use an amount such as Decimal("100.00").')
+
+
+def is_plain_number(*, text: str) -> bool:
+    """Return whether ``text`` is a finite number that ``Decimal(text)`` would accept.
+
+    Used to decide whether ``Use Decimal("…")`` is a valid suggestion for a string input.
+
+    Example:
+        >>> is_plain_number(text="0.045")
+        True
+        >>> is_plain_number(text="4.5%")
+        False
+    """
+    with calculation_context():
+        try:
+            return Decimal(text).is_finite()
+        except InvalidOperation:
+            return False
 
 
 def validate_rounding_mode(*, value: object, name: str) -> None:
