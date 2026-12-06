@@ -28,4 +28,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A CI job that builds the package and installs it with plain pip.
 - `.gitattributes` and `.editorconfig` so every checkout uses LF line endings.
 - Contributor guide and documentation folders.
-- Decision records 01–05: Python 3.11+, MIT licence, versioning, zero runtime dependencies, dependency management with uv.
+- Decision records 01–05: Python 3.11+, MIT licence, versioning, adding runtime dependencies deliberately, dependency management with uv.

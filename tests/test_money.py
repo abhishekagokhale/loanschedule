@@ -8,8 +8,19 @@ from collections.abc import Iterator
 from decimal import ROUND_DOWN, Decimal
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
-from loanschedule.internal.money import calculation_context, is_whole_pence, round_money
+from loanschedule.internal.money import PENNY, calculation_context, is_whole_pence, round_money
+
+any_amount = st.decimals(
+    min_value=Decimal("-1000000000000"),
+    max_value=Decimal("1000000000000"),
+    allow_nan=False,
+    allow_infinity=False,
+    places=6,
+)
+"""Any finite amount up to ±£1 trillion with up to 6 decimal places, for property tests."""
 
 
 @pytest.fixture
@@ -101,3 +112,18 @@ def test_is_whole_pence(amount: str, expected: bool) -> None:
     Why: Used to reject repayments with fractions of a penny from user components.
     """
     assert is_whole_pence(amount=Decimal(amount)) is expected
+
+
+@given(amount=any_amount)
+def test_rounded_money_is_always_whole_pence(amount: Decimal) -> None:
+    """Property: for any amount, the rounded result is an exact number of pence."""
+    assert is_whole_pence(amount=round_money(amount=amount))
+
+
+@given(amount=any_amount)
+def test_rounding_moves_an_amount_by_at_most_half_a_penny(amount: Decimal) -> None:
+    """Property: for any amount, rounding changes it by no more than half a penny.
+
+    Why: A larger change would mean the wrong rounding rule or precision loss.
+    """
+    assert abs(round_money(amount=amount) - amount) <= PENNY / 2

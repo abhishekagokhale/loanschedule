@@ -1,7 +1,7 @@
 # 05. Manage development dependencies with uv
 
 ## Context
-- The library has no runtime dependencies (decision record 04), but development relies on several tools: pytest, pytest-cov, Hypothesis, ruff, mypy, ty and pre-commit.
+- Development relies on several tools: pytest, pytest-cov, Hypothesis, ruff, mypy, ty and pre-commit.
 - Declaring only minimum versions (`ruff>=0.8`) means each install gets whatever is newest, so CI can break without any code change, and there is no record of which versions last passed.
 - Contributors work on Windows and Linux, with different Python versions installed.
 

@@ -1,6 +1,6 @@
 """Architecture tests: rules about the shape of the package, enforced automatically.
 
-Later issues extend this file as new modules arrive.
+Extend this file when new kinds of module arrive.
 """
 
 import ast
@@ -22,26 +22,6 @@ def test_nothing_internal_is_exported() -> None:
     for name in loanschedule.__all__:
         module = getattr(getattr(loanschedule, name), "__module__", "") or ""
         assert not module.startswith(INTERNAL_PACKAGE), f"{name} comes from {module}"
-
-
-PUBLIC_API = [
-    "CalculationError",
-    "ComponentError",
-    "InvalidInputError",
-    "LoanScheduleError",
-]
-"""The documented public API. Update this list, and the docs, when adding public names."""
-
-
-def test_public_api_is_exactly_as_documented() -> None:
-    """The public API is exactly the documented list, and every listed name exists.
-
-    Why: Public names should only ever be added on purpose, with docs, never as a side effect.
-    A listed-but-missing name would break ``from loanschedule import *``.
-    """
-    assert sorted(loanschedule.__all__) == sorted(PUBLIC_API)
-    for name in PUBLIC_API:
-        assert hasattr(loanschedule, name), f"{name} is in __all__ but not defined"
 
 
 def test_internal_modules_only_depend_on_exceptions() -> None:

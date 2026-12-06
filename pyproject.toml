@@ -25,7 +25,6 @@ classifiers = [
     "Topic :: Office/Business :: Financial",
     "Typing :: Typed",
 ]
-# No runtime dependencies: the core library uses the standard library only.
 dependencies = []
 
 # Development tools are a dependency group (PEP 735), managed by uv and locked in
