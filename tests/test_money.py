@@ -1,6 +1,6 @@
 """Tests for money handling in ``loanschedule.internal.money``.
 
-The parametrised tests double as a reference table of how amounts are rounded and checked.
+The parametrised tests double as a reference table of how amounts are rounded.
 """
 
 import decimal
@@ -11,7 +11,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from loanschedule.internal.money import PENNY, calculation_context, is_whole_pence, round_money
+from loanschedule.internal.money import PENNY, calculation_context, round_money
 
 any_amount = st.decimals(
     min_value=Decimal("-1000000000000"),
@@ -95,29 +95,10 @@ def test_calculation_context_restores_the_callers_settings() -> None:
     assert decimal.getcontext().prec == before
 
 
-@pytest.mark.parametrize(
-    ("amount", "expected"),
-    [
-        ("10.10", True),
-        ("10.100", True),  # trailing zeros don't matter
-        ("10", True),
-        ("-3.50", True),
-        ("10.101", False),
-        ("0.001", False),
-    ],
-)
-def test_is_whole_pence(amount: str, expected: bool) -> None:
-    """Amounts are recognised as whole pence or not, ignoring trailing zeros.
-
-    Why: Used to reject repayments with fractions of a penny from user components.
-    """
-    assert is_whole_pence(amount=Decimal(amount)) is expected
-
-
 @given(amount=any_amount)
-def test_rounded_money_is_always_whole_pence(amount: Decimal) -> None:
-    """Property: for any amount, the rounded result is an exact number of pence."""
-    assert is_whole_pence(amount=round_money(amount=amount))
+def test_rounded_money_always_has_two_decimal_places(amount: Decimal) -> None:
+    """Property: for any amount, the rounded result has exactly two decimal places (whole pence)."""
+    assert round_money(amount=amount).as_tuple().exponent == -2
 
 
 @given(amount=any_amount)

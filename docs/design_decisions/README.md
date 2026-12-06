@@ -13,4 +13,4 @@ To add one, copy [`template.md`](template.md) to the next number and fill it in.
 | [05](05-dependency-management-with-uv.md) | Manage development dependencies with uv |
 | [06](06-publishing-with-trusted-publishing.md) | Publish to PyPI with Trusted Publishing from GitHub Actions |
 | [07](07-decimal-money-gbp-half-up.md) | Decimal money, GBP only, rounded half up to the penny |
-| [08](08-exception-hierarchy.md) | One base exception with three specific exceptions |
+| [08](08-exception-hierarchy.md) | One base exception with specific subclasses |

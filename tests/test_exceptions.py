@@ -3,21 +3,21 @@
 import pytest
 
 import loanschedule
-from loanschedule import CalculationError, ComponentError, InvalidInputError, LoanScheduleError
+from loanschedule import CalculationError, InvalidInputError, LoanScheduleError
 
-ALL_ERRORS = [InvalidInputError, ComponentError, CalculationError]
+ALL_ERRORS = [InvalidInputError, CalculationError]
 
 
 @pytest.mark.parametrize(
     ("error_class", "is_value_error"),
-    [(InvalidInputError, True), (ComponentError, False), (CalculationError, False)],
+    [(InvalidInputError, True), (CalculationError, False)],
 )
 def test_exception_hierarchy(error_class: type[LoanScheduleError], is_value_error: bool) -> None:
     """Each exception is a ``LoanScheduleError``; only ``InvalidInputError`` is also a ValueError.
 
     Why: Users catch all library errors with ``except LoanScheduleError``, and existing
-    ``except ValueError`` handlers must catch bad inputs but not component or calculation
-    failures, which have different causes and fixes.
+    ``except ValueError`` handlers must catch bad inputs but not calculation failures,
+    which have a different cause and fix.
     """
     assert issubclass(error_class, LoanScheduleError)
     assert issubclass(error_class, ValueError) is is_value_error

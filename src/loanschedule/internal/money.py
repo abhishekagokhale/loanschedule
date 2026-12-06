@@ -95,20 +95,3 @@ def round_money(*, amount: Decimal, rounding: str = DEFAULT_ROUNDING) -> Decimal
     """
     with calculation_context():
         return amount.quantize(PENNY, rounding=rounding)
-
-
-def is_whole_pence(*, amount: Decimal) -> bool:
-    """Return whether a finite amount is an exact number of pence.
-
-    Trailing zeros don't matter: ``10.100`` is 10 pounds and 10 pence.
-
-    Example:
-        >>> is_whole_pence(amount=Decimal("10.10"))
-        True
-        >>> is_whole_pence(amount=Decimal("10.100"))
-        True
-        >>> is_whole_pence(amount=Decimal("10.101"))
-        False
-    """
-    with calculation_context():
-        return amount == amount.quantize(PENNY)

@@ -14,13 +14,12 @@ Every exception the library raises on purpose derives from :class:`LoanScheduleE
 
 Every message states what was expected, the value actually received, and how to fix it.
 Errors carry extra context as notes (:meth:`BaseException.add_note`), which Python shows
-underneath the message in tracebacks, for example the component and repayment number involved.
+underneath the message in tracebacks, for example the repayment number involved.
 See ``docs/guides/exceptions.md`` for what each exception means and what to do about it.
 """
 
 __all__ = [
     "CalculationError",
-    "ComponentError",
     "InvalidInputError",
     "LoanScheduleError",
 ]
@@ -49,21 +48,6 @@ class InvalidInputError(LoanScheduleError, ValueError):
         >>> error = InvalidInputError("annual_rate must be a Decimal, but received 0.045 (float).")
         >>> isinstance(error, ValueError)
         True
-    """
-
-
-class ComponentError(LoanScheduleError):
-    """A component (rate path, interest convention or amortization strategy) broke its contract.
-
-    Raised when a component is the wrong kind of object, returns a value of the wrong type or
-    range, or raises an exception of its own. In the last case the original exception is kept
-    as ``__cause__``. Notes name the component and the repayment number involved.
-
-    Example:
-        >>> error = ComponentError("MyRule.repayment() returned 0.5, not a Decimal.")
-        >>> error.add_note("Repayment number: 7")
-        >>> error.__notes__
-        ['Repayment number: 7']
     """
 
 

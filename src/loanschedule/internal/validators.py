@@ -5,8 +5,7 @@ Every ``validate_…`` function follows the same contract:
 - If the value is valid, it returns ``None`` and the caller carries on using its own value.
 - If not, it raises :class:`~loanschedule.exceptions.InvalidInputError` whose message names
   the argument, states the value actually received, and shows the fix.
-- It never converts or rounds the value. Yes/no questions are ``is_…`` functions instead
-  (for example :func:`loanschedule.internal.money.is_whole_pence`).
+- It never converts or rounds the value. Yes/no questions are ``is_…`` functions instead.
 
 Internal module: users see only the error messages.
 """

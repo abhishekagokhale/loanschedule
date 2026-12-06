@@ -1,17 +1,16 @@
-# 08. One base exception with three specific exceptions
+# 08. One base exception with specific subclasses
 
 ## Context
 - Users need to tell library problems apart from ordinary Python bugs, and to handle them in one place.
-- Problems fall into three groups with different fixes: bad inputs, misbehaving components (often user-written), and failures of the library's own checks.
+- Problems fall into groups with different fixes, starting with bad inputs and failures of the library's own checks.
 
 ## Decision
-- Exceptions live in **`loanschedule.exceptions`** (exported from `loanschedule` too). The module is named `exceptions`, not `errors`, because it will also hold warnings, and because NumPy, Polars, scikit-learn and requests use the same name.
+- Exceptions live in **`loanschedule.exceptions`** (exported from `loanschedule` too). The module is named `exceptions`, not `errors`, because it covers warnings as well as errors, and because NumPy, Polars, scikit-learn and requests use the same name.
 - `LoanScheduleError` is the base of everything raised on purpose.
-- Three subclasses:
+- Subclasses:
   - `InvalidInputError` (also a `ValueError`): bad inputs, raised before calculating.
-  - `ComponentError`: a component broke its contract; the original exception is chained as `__cause__`.
   - `CalculationError`: an internal consistency check failed, indicating a library bug.
-- Messages state **what was expected, the value actually received, and the fix**, and name the argument or component; extra context (component name, repayment number) goes in notes via `add_note()`.
+- Messages state **what was expected, the value actually received, and the fix**, and name the argument; extra context (such as the repayment number) goes in notes via `add_note()`.
 - Tests match each message in full with `pytest.raises(..., match=...)`, so the received value and the fix are checked, not just the exception type.
 
 ## Alternatives considered
