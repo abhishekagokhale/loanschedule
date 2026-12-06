@@ -3,7 +3,7 @@
 How to use loanschedule. Guides are added alongside each feature as it's built:
 
 - [Money and precision](money-and-precision.md): passing amounts as `Decimal`, GBP, rounding to the penny
-- [Errors and warnings](errors.md): what each exception means and what to do
+- [Exceptions](exceptions.md): what each exception means and what to do
 
 Coming with later issues:
 

@@ -1,4 +1,4 @@
-# Errors and warnings
+# Exceptions
 
 What loanschedule's exceptions mean and what to do about each. They are defined in `loanschedule.exceptions` and can all be imported directly from `loanschedule`.
 

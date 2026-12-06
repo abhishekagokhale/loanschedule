@@ -15,7 +15,7 @@ Every exception the library raises on purpose derives from :class:`LoanScheduleE
 Every message states what was expected, the value actually received, and how to fix it.
 Errors carry extra context as notes (:meth:`BaseException.add_note`), which Python shows
 underneath the message in tracebacks, for example the component and repayment number involved.
-See ``docs/guides/errors.md`` for what each exception means and what to do about it.
+See ``docs/guides/exceptions.md`` for what each exception means and what to do about it.
 """
 
 __all__ = [
