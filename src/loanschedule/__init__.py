@@ -10,11 +10,21 @@ from loanschedule.exceptions import (
     InvalidInputError,
     LoanScheduleError,
 )
+from loanschedule.schedule import (
+    AmortizationSchedule,
+    RepaymentFrequency,
+    ScheduleBuilder,
+    ScheduledRepayment,
+)
 
 __version__ = "0.1.0"
 
 __all__ = [
+    "AmortizationSchedule",
     "CalculationError",
     "InvalidInputError",
     "LoanScheduleError",
+    "RepaymentFrequency",
+    "ScheduleBuilder",
+    "ScheduledRepayment",
 ]

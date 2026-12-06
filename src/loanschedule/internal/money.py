@@ -38,6 +38,9 @@ DEFAULT_ROUNDING: Final = ROUND_HALF_UP
 PRECISION: Final = 28
 """Significant digits used for intermediate arithmetic, before rounding to the penny."""
 
+RATE_PLACES: Final = 10
+"""Decimal places kept for interest rates: inputs may have at most this many."""
+
 ROUNDING_MODES: Final = frozenset(
     {
         ROUND_05UP,
