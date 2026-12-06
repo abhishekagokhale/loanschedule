@@ -14,3 +14,4 @@ To add one, copy [`template.md`](template.md) to the next number and fill it in.
 | [06](06-publishing-with-trusted-publishing.md) | Publish to PyPI with Trusted Publishing from GitHub Actions |
 | [07](07-decimal-money-gbp-half-up.md) | Decimal money, GBP only, rounded half up to the penny |
 | [08](08-exception-hierarchy.md) | One base exception with specific subclasses |
+| [09](09-schedule-builder-entry-point.md) | `ScheduleBuilder` as the single, inspectable entry point |

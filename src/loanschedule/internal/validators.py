@@ -10,10 +10,11 @@ Every ``validate_…`` function follows the same contract:
 Internal module: users see only the error messages.
 """
 
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 from loanschedule.exceptions import InvalidInputError
-from loanschedule.internal.money import ROUNDING_MODES, calculation_context
+from loanschedule.internal.money import RATE_PLACES, ROUNDING_MODES, calculation_context
 
 
 def validate_decimal(*, value: object, name: str) -> None:
@@ -100,3 +101,158 @@ def validate_rounding_mode(*, value: object, name: str) -> None:
         f"{name} must be one of the decimal module's rounding modes, but received {value!r}. "
         "Use, for example, decimal.ROUND_HALF_UP."
     )
+
+
+def validate_positive(*, value: object, name: str) -> None:
+    """Check that ``value`` is a ``Decimal`` greater than zero.
+
+    Raises:
+        InvalidInputError: If ``value`` isn't a finite ``Decimal`` (see :func:`validate_decimal`)
+            or is zero or negative.
+
+    Example:
+        >>> validate_positive(value=Decimal("200000.00"), name="original_principal")
+        >>> validate_positive(value=Decimal("0"), name="original_principal")
+        Traceback (most recent call last):
+        ...
+        loanschedule.exceptions.InvalidInputError: original_principal must be greater than 0, but received Decimal('0'). Use the amount borrowed, such as Decimal("200000.00").
+    """  # noqa: E501
+    validate_decimal(value=value, name=name)
+    assert isinstance(value, Decimal)
+    if value <= 0:
+        raise InvalidInputError(
+            f"{name} must be greater than 0, but received {value!r}. "
+            'Use the amount borrowed, such as Decimal("200000.00").'
+        )
+
+
+def validate_rate(*, value: object, name: str) -> None:
+    """Check that ``value`` is a yearly interest rate: a ``Decimal`` fraction of 0 or more.
+
+    Trailing zeros don't count towards the decimal places, so ``Decimal("0.0450000000000")``
+    is accepted.
+
+    Raises:
+        InvalidInputError: If ``value`` isn't a finite ``Decimal``, is negative, or has more
+            than :data:`~loanschedule.internal.money.RATE_PLACES` decimal places.
+
+    Example:
+        >>> validate_rate(value=Decimal("0.045"), name="annual_rate")
+        >>> validate_rate(value=Decimal("0.04500000001"), name="annual_rate")
+        Traceback (most recent call last):
+        ...
+        loanschedule.exceptions.InvalidInputError: annual_rate must have at most 10 decimal places, but received Decimal('0.04500000001'), which has 11. Round it first, for example with .quantize(Decimal("1E-10")).
+    """  # noqa: E501
+    validate_decimal(value=value, name=name)
+    assert isinstance(value, Decimal)
+    if value < 0:
+        raise InvalidInputError(
+            f"{name} must be 0 or more, but received {value!r}. "
+            'Use a yearly rate as a fraction, such as Decimal("0.045") for 4.5%.'
+        )
+    exponent = value.normalize().as_tuple().exponent
+    assert isinstance(exponent, int)
+    if -exponent > RATE_PLACES:
+        raise InvalidInputError(
+            f"{name} must have at most {RATE_PLACES} decimal places, but received {value!r}, "
+            f"which has {-exponent}. Round it first, for example with "
+            f'.quantize(Decimal("1E-{RATE_PLACES}")).'
+        )
+
+
+def validate_positive_int(*, value: object, name: str) -> None:
+    """Check that ``value`` is a whole number (``int``) of 1 or more.
+
+    Raises:
+        InvalidInputError: If ``value`` isn't an ``int`` (``bool`` is refused too) or is below 1.
+
+    Example:
+        >>> validate_positive_int(value=300, name="number_of_repayments")
+        >>> validate_positive_int(value=0, name="number_of_repayments")
+        Traceback (most recent call last):
+        ...
+        loanschedule.exceptions.InvalidInputError: number_of_repayments must be 1 or more, but received 0. Use, for example, 300 for 25 years of monthly repayments.
+    """  # noqa: E501
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise InvalidInputError(
+            f"{name} must be a whole number (int), but received {value!r} "
+            f"({type(value).__name__}). Use, for example, 300 for 25 years of monthly repayments."
+        )
+    if value < 1:
+        raise InvalidInputError(
+            f"{name} must be 1 or more, but received {value!r}. "
+            "Use, for example, 300 for 25 years of monthly repayments."
+        )
+
+
+def validate_date(*, value: object, name: str) -> None:
+    """Check that ``value`` is a :class:`datetime.date` (and not a ``datetime``).
+
+    Raises:
+        InvalidInputError: If ``value`` isn't a ``date``. A ``datetime`` is refused because
+            its time of day would be silently ignored.
+
+    Example:
+        >>> validate_date(value=date(2027, 1, 1), name="start_date")
+        >>> validate_date(value="2027-01-01", name="start_date")
+        Traceback (most recent call last):
+        ...
+        loanschedule.exceptions.InvalidInputError: start_date must be a date, but received '2027-01-01' (str). Use date(2027, 1, 1) instead.
+    """  # noqa: E501
+    if isinstance(value, date) and not isinstance(value, datetime):
+        return
+    problem = f"{name} must be a date, but received {value!r} ({type(value).__name__})."
+    suggestion = value if isinstance(value, datetime) else parse_iso_date(text=value)
+    if suggestion is None:
+        raise InvalidInputError(f"{problem} Use a date such as date(2027, 1, 1).")
+    raise InvalidInputError(
+        f"{problem} Use date({suggestion.year}, {suggestion.month}, {suggestion.day}) instead."
+    )
+
+
+def parse_iso_date(*, text: object) -> date | None:
+    """Return the date that ``text`` spells in ISO format (``YYYY-MM-DD``), or ``None``.
+
+    Used only to suggest a fix in :func:`validate_date`'s error message.
+
+    Example:
+        >>> parse_iso_date(text="2027-01-31")
+        datetime.date(2027, 1, 31)
+        >>> parse_iso_date(text="31/01/2027") is None
+        True
+    """
+    if not isinstance(text, str):
+        return None
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def validate_type(
+    *, value: object, name: str, expected: type | tuple[type, ...], description: str, example: str
+) -> None:
+    """Check that ``value`` is an instance of ``expected``.
+
+    Args:
+        value: The value to check.
+        name: The argument name, used in the error message.
+        expected: The accepted type, or a tuple of accepted types.
+        description: The expected type in words, e.g. ``"text (str)"``.
+        example: A valid value to suggest, written as code, e.g. ``'"contractual"'``.
+
+    Raises:
+        InvalidInputError: If ``value`` isn't an instance of ``expected``.
+
+    Example:
+        >>> validate_type(value=7, name="scenario_label", expected=str,
+        ...               description="text (str)", example='"contractual"')
+        Traceback (most recent call last):
+        ...
+        loanschedule.exceptions.InvalidInputError: scenario_label must be text (str), but received 7 (int). Use, for example, "contractual".
+    """  # noqa: E501
+    if not isinstance(value, expected):
+        raise InvalidInputError(
+            f"{name} must be {description}, but received {value!r} ({type(value).__name__}). "
+            f"Use, for example, {example}."
+        )
