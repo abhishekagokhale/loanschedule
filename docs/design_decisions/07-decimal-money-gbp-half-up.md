@@ -21,4 +21,4 @@
 ## Consequences
 - Users write amounts as `Decimal("…")`, which is slightly more typing but always exact.
 - Results are reproducible across machines and unaffected by other code changing `decimal` settings.
-- Supporting other currencies later means making the number of decimal places a setting (backlog ticket).
+- Supporting other currencies later means making the number of decimal places a setting.

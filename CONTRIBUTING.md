@@ -51,7 +51,7 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 ## How work is organised
 
 ### Issues and milestones
-- Each release has a GitHub **milestone** (for example `v0.1.0`).
+- Each release has a GitHub **milestone** (for example `v0.1`).
 - Each issue is a **thin slice**: a small piece of functionality delivered with its code, tests and docs together.
 - Each issue lists what it depends on, its scope, and acceptance criteria.
 
@@ -130,12 +130,13 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
 
 ## Documentation layout
 
+- **Docs describe only what is implemented.** Add or update them in the same change as the code they describe. No placeholders, future plans or links to GitHub issues and milestones: those are for planning, not for readers of the docs.
+
+
 | Folder | Contents |
 |---|---|
 | `docs/guides/` | How to use the library |
 | `docs/design_decisions/` | Decision records: one short file per significant decision |
-| `docs/` (top level) | Architecture overview, and naming and conventions (added in #11) |
-| `docs/product/` | Product brief, user groups, roadmap, development process |
 
 ## Reporting problems
 

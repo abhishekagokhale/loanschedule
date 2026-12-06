@@ -20,10 +20,9 @@ How loanschedule handles amounts of money and interest rates, and what that mean
 - **NaN and Infinity are refused.**
 - **Rates are fractions,** not percentages: 4.5% is `Decimal("0.045")`.
 
-## Currency: pounds sterling only in v0.1
+## Currency: pounds sterling
 
 - All amounts are in **GBP**, with two decimal places (pounds and pence).
-- Other currencies are on the backlog. They mainly differ in their number of decimal places (for example 0 for yen, 3 for some dinars).
 
 ## Rounding to the penny
 
@@ -38,7 +37,6 @@ How loanschedule handles amounts of money and interest rates, and what that mean
 
 - This is the rule most UK lenders and statements use, and the one people expect from school arithmetic.
 - It differs from Python's default (`ROUND_HALF_EVEN`, "banker's rounding"), which would round £1.005 to £1.00.
-- A different rounding mode can be chosen when building a schedule (from issue #4); any of the `decimal` module's modes is accepted.
 
 ## Your `decimal` settings don't affect results
 

@@ -12,7 +12,7 @@
 - Run ruff and mypy in pre-commit through `uv run`, so hook versions come from the lockfile too.
 - Let **Dependabot** propose weekly updates for the lockfile and for GitHub Actions versions.
 - Keep the build backend as **hatchling**; the published package installs with plain `pip`, and users never need uv.
-- Run **ty** (Astral's type checker) as a non-blocking CI trial alongside mypy, and decide at v0.2 whether to switch.
+- Run **ty** (Astral's type checker) as a non-blocking CI trial alongside mypy, and decide later whether to switch.
 
 ## Alternatives considered
 - **pip with `requirements-dev.txt` pins:** works, but pins have to be generated and refreshed by hand, and there's no built-in environment management.
