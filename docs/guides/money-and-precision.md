@@ -14,8 +14,8 @@ How loanschedule handles amounts of money and interest rates, and what that mean
 - **Floats are refused.** Binary floats can't represent most decimal amounts exactly: `0.1 + 0.2` is `0.30000000000000004`, and `2.675` is stored as `2.67499999…`. Over hundreds of repayments those errors become visible pennies.
 - **Ints and strings are refused too,** so every amount is written the same, explicit way. The error message shows the fix:
   ```text
-  InvalidInputError: annual_rate must be a Decimal, not a float: floats can't represent most
-  decimal amounts exactly. Use Decimal("0.045") instead.
+  InvalidInputError: annual_rate must be a Decimal, but received 0.045 (float). Floats can't
+  represent most decimal amounts exactly. Use Decimal("0.045") instead.
   ```
 - **NaN and Infinity are refused.**
 - **Rates are fractions,** not percentages: 4.5% is `Decimal("0.045")`.

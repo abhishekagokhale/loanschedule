@@ -21,15 +21,21 @@ What loanschedule's exceptions mean and what to do about each. They are defined 
 |---|---|---|
 | `InvalidInputError` | An input is the wrong type, out of range, or not a valid amount. Raised before any calculation. | Read the message: it names the argument and shows the fix, e.g. `Use Decimal("0.045") instead.` |
 | `ComponentError` | A component (rate path, interest convention or amortization strategy) is the wrong kind of object, returns a bad value, or raises an exception. | Check the named component. If it's your own, the original exception is attached as the cause and shown in the traceback. |
-| `CalculationError` | One of the library's own consistency checks failed, e.g. a row doesn't balance or the final balance isn't zero. | This points to a bug in loanschedule, not your inputs. Please [open an issue](https://github.com/abhishekagokhale/loanschedule/issues) with the inputs used. |
+| `CalculationError` | One of the library's own consistency checks failed, e.g. a row doesn't balance, or the closing balance of the last repayment isn't what the loan's terms require. | This points to a bug in loanschedule, not your inputs. Please [open an issue](https://github.com/abhishekagokhale/loanschedule/issues) with the inputs used. |
 
 - **`InvalidInputError` is also a `ValueError`,** so existing `except ValueError` handlers keep working.
+
+## What every message tells you
+
+- **What was expected,** for example "must be a Decimal".
+- **What was actually received,** for example `0.045 (float)`, so you can see the value without a debugger.
+- **How to fix it,** for example `Use Decimal("0.045") instead.`
 
 ## Extra context
 
 - Errors carry extra details as **notes**, shown under the message in tracebacks:
   ```text
-  loanschedule.exceptions.ComponentError: MyStrategy.repayment() returned a float; expected Decimal.
+  loanschedule.exceptions.ComponentError: MyStrategy.repayment() must return a Decimal, but returned 1111.666 (float).
   Component: MyStrategy
   Repayment number: 7
   ```

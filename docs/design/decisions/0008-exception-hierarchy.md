@@ -15,7 +15,8 @@
   - `InvalidInputError` (also a `ValueError`): bad inputs, raised before calculating.
   - `ComponentError`: a component broke its contract; the original exception is chained as `__cause__`.
   - `CalculationError`: an internal consistency check failed, indicating a library bug.
-- Messages name the argument or component and the fix; extra context (component name, repayment number) goes in notes via `add_note()`.
+- Messages state **what was expected, the value actually received, and the fix**, and name the argument or component; extra context (component name, repayment number) goes in notes via `add_note()`.
+- Tests match each message in full with `pytest.raises(..., match=...)`, so the received value and the fix are checked, not just the exception type.
 
 ## Alternatives considered
 - **Built-in exceptions only (`ValueError`, `TypeError`):** can't be told apart from bugs elsewhere.

@@ -69,6 +69,7 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 ### Definition of done
 - [ ] Known-answer data written and reviewed first, where figures are involved
 - [ ] Unit tests for every new public name, each with a docstring stating the scenario and why it matters; property and architecture tests extended
+- [ ] Every error message states the expected value, the received value and the fix, tested with `pytest.raises(..., match=...)`
 - [ ] Docstrings, with an example, on every new public class, method and function
 - [ ] User docs updated: README and/or the relevant page in `docs/guides/`
 - [ ] A decision record in `docs/design/decisions/` if the slice makes a design decision
@@ -123,6 +124,7 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
   ```
 - **Fixtures** describe the scenario they represent, the expected outcome and the source of any figures.
 - **Docstrings** use the Google style, with an `Example:` section. Examples are run as tests (`--doctest-modules`), so they must be correct.
+- **Error messages** state what was expected, **the value actually received**, and how to fix it, e.g. `annual_rate must be a Decimal, but received 0.045 (float). … Use Decimal("0.045") instead.` Every test of an error checks the message with `pytest.raises(SomeError, match=…)` (use `re.escape` for exact text), not just the exception type.
 - **Input checks** are `validate_…` functions in `loanschedule/internal/validators.py`. Each returns `None` if the value is valid, and otherwise raises `InvalidInputError` naming the argument, what's wrong, and the fix. They never convert or round a value. Yes/no questions are `is_…` functions instead, and transformations use verbs such as `round_money`.
 - **Internal code** lives in `loanschedule/internal/`. It may import `loanschedule.exceptions` but nothing else from the package (enforced by an architecture test).
 

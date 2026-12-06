@@ -4,7 +4,7 @@ Every ``validate_…`` function follows the same contract:
 
 - If the value is valid, it returns ``None`` and the caller carries on using its own value.
 - If not, it raises :class:`~loanschedule.exceptions.InvalidInputError` whose message names
-  the argument, says what is wrong, and shows the fix.
+  the argument, states the value actually received, and shows the fix.
 - It never converts or rounds the value. Yes/no questions are ``is_…`` functions instead
   (for example :func:`loanschedule.internal.money.is_whole_pence`).
 
@@ -36,32 +36,26 @@ def validate_decimal(*, value: object, name: str) -> None:
         >>> validate_decimal(value=0.045, name="annual_rate")
         Traceback (most recent call last):
         ...
-        loanschedule.exceptions.InvalidInputError: annual_rate must be a Decimal, not a float: floats can't represent most decimal amounts exactly. Use Decimal("0.045") instead.
+        loanschedule.exceptions.InvalidInputError: annual_rate must be a Decimal, but received 0.045 (float). Floats can't represent most decimal amounts exactly. Use Decimal("0.045") instead.
     """  # noqa: E501
     if isinstance(value, Decimal):
         if not value.is_finite():
             raise InvalidInputError(
-                f"{name} must be a finite number, not {value}. "
+                f"{name} must be a finite number, but received {value!r}. "
                 'Use an ordinary amount such as Decimal("100.00").'
             )
         return
+    problem = f"{name} must be a Decimal, but received {value!r} ({type(value).__name__})."
     if isinstance(value, bool):
-        raise InvalidInputError(
-            f'{name} must be a Decimal, not a bool. Use an amount such as Decimal("100.00").'
-        )
+        raise InvalidInputError(f'{problem} Use an amount such as Decimal("100.00").')
     if isinstance(value, float):
         raise InvalidInputError(
-            f"{name} must be a Decimal, not a float: floats can't represent most decimal "
-            f'amounts exactly. Use Decimal("{value!r}") instead.'
+            f"{problem} Floats can't represent most decimal amounts exactly. "
+            f'Use Decimal("{value!r}") instead.'
         )
     if isinstance(value, int | str):
-        raise InvalidInputError(
-            f'{name} must be a Decimal, not {type(value).__name__}. Use Decimal("{value}") instead.'
-        )
-    raise InvalidInputError(
-        f"{name} must be a Decimal, not {type(value).__name__}. "
-        'Use an amount such as Decimal("100.00").'
-    )
+        raise InvalidInputError(f'{problem} Use Decimal("{value}") instead.')
+    raise InvalidInputError(f'{problem} Use an amount such as Decimal("100.00").')
 
 
 def validate_rounding_mode(*, value: object, name: str) -> None:
@@ -76,11 +70,11 @@ def validate_rounding_mode(*, value: object, name: str) -> None:
         >>> validate_rounding_mode(value="HALF_UP", name="rounding_mode")
         Traceback (most recent call last):
         ...
-        loanschedule.exceptions.InvalidInputError: rounding_mode must be one of the decimal module's rounding modes, not 'HALF_UP'. Use, for example, decimal.ROUND_HALF_UP.
+        loanschedule.exceptions.InvalidInputError: rounding_mode must be one of the decimal module's rounding modes, but received 'HALF_UP'. Use, for example, decimal.ROUND_HALF_UP.
     """  # noqa: E501
     if isinstance(value, str) and value in ROUNDING_MODES:
         return
     raise InvalidInputError(
-        f"{name} must be one of the decimal module's rounding modes, not {value!r}. "
+        f"{name} must be one of the decimal module's rounding modes, but received {value!r}. "
         "Use, for example, decimal.ROUND_HALF_UP."
     )

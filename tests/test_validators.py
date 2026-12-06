@@ -1,5 +1,10 @@
-"""Tests for the input validators in ``loanschedule.internal.validators``."""
+"""Tests for the input validators in ``loanschedule.internal.validators``.
 
+Error messages are matched in full with ``pytest.raises(..., match=...)``, so every test checks
+the argument name, the value received and the suggested fix together.
+"""
+
+import re
 from decimal import Decimal
 
 import pytest
@@ -20,55 +25,58 @@ def test_validate_decimal_accepts_a_valid_amount() -> None:
 
 
 @pytest.mark.parametrize(
-    ("value", "type_name", "suggestion"),
+    ("value", "expected_message"),
     [
-        (0.045, "float", 'Decimal("0.045")'),
-        (250000, "int", 'Decimal("250000")'),
-        ("250000.00", "str", 'Decimal("250000.00")'),
+        (
+            0.045,
+            "annual_rate must be a Decimal, but received 0.045 (float). Floats can't represent "
+            'most decimal amounts exactly. Use Decimal("0.045") instead.',
+        ),
+        (
+            250000,
+            "annual_rate must be a Decimal, but received 250000 (int). "
+            'Use Decimal("250000") instead.',
+        ),
+        (
+            "250000.00",
+            "annual_rate must be a Decimal, but received '250000.00' (str). "
+            'Use Decimal("250000.00") instead.',
+        ),
+        (
+            True,
+            "annual_rate must be a Decimal, but received True (bool). "
+            'Use an amount such as Decimal("100.00").',
+        ),
+        (
+            None,
+            "annual_rate must be a Decimal, but received None (NoneType). "
+            'Use an amount such as Decimal("100.00").',
+        ),
     ],
 )
-def test_validate_decimal_rejects_other_numeric_types_and_shows_the_fix(
-    value: object, type_name: str, suggestion: str
+def test_validate_decimal_message_states_the_received_value_and_the_fix(
+    value: object, expected_message: str
 ) -> None:
-    """Floats, ints and strings are refused, naming the argument, the type and the exact fix.
+    """Each wrong type is refused with the argument name, the value received, its type and the fix.
 
-    Why: The message should let users fix the call immediately, e.g. ``Use Decimal("0.045")``.
+    Why: Users must see exactly what they passed and how to correct it, without a debugger.
+    ``True`` is checked because Python treats it as the int 1, so it could otherwise slip through.
     """
-    with pytest.raises(InvalidInputError) as caught:
+    with pytest.raises(InvalidInputError, match=f"^{re.escape(expected_message)}$"):
         validate_decimal(value=value, name="annual_rate")
-    message = str(caught.value)
-    assert message.startswith("annual_rate must be a Decimal, not ")
-    assert type_name in message
-    assert suggestion in message
-
-
-def test_validate_decimal_explains_why_floats_are_refused() -> None:
-    """The float rejection message explains that floats can't represent amounts exactly.
-
-    Why: Users who don't know about float error would otherwise think the check is pedantic.
-    """
-    with pytest.raises(InvalidInputError, match="floats can't represent"):
-        validate_decimal(value=0.1, name="annual_rate")
-
-
-@pytest.mark.parametrize("value", [True, None, [Decimal("1")]])
-def test_validate_decimal_rejects_non_numbers(value: object) -> None:
-    """Booleans, ``None`` and other objects are refused with a suggested ``Decimal`` amount.
-
-    Why: ``True`` is an int in Python, so it would otherwise slip through as 1.
-    """
-    with pytest.raises(InvalidInputError, match=r"original_principal must be a Decimal") as caught:
-        validate_decimal(value=value, name="original_principal")
-    assert 'Decimal("100.00")' in str(caught.value)
 
 
 @pytest.mark.parametrize("value", ["NaN", "sNaN", "Infinity", "-Infinity"])
-def test_validate_decimal_rejects_nan_and_infinity(value: str) -> None:
-    """NaN, signalling NaN and ±Infinity are refused as not finite.
+def test_validate_decimal_rejects_nan_and_infinity_and_states_the_value(value: str) -> None:
+    """NaN, signalling NaN and ±Infinity are refused as not finite, showing the value received.
 
     Why: They are valid ``Decimal``s but meaningless as money, and would poison every calculation.
     """
-    with pytest.raises(InvalidInputError, match="original_principal must be a finite number"):
+    expected = (
+        f"original_principal must be a finite number, but received {Decimal(value)!r}. "
+        'Use an ordinary amount such as Decimal("100.00").'
+    )
+    with pytest.raises(InvalidInputError, match=f"^{re.escape(expected)}$"):
         validate_decimal(value=Decimal(value), name="original_principal")
 
 
@@ -82,10 +90,14 @@ def test_validate_rounding_mode_accepts_every_decimal_mode(mode: str) -> None:
 
 
 @pytest.mark.parametrize("value", ["HALF_UP", "round_half_up", 0, None])
-def test_validate_rounding_mode_rejects_anything_else(value: object) -> None:
-    """Look-alike strings, numbers and ``None`` are refused as rounding modes.
+def test_validate_rounding_mode_rejects_anything_else_and_states_the_value(value: object) -> None:
+    """Look-alike strings, numbers and ``None`` are refused, showing the value received and the fix.
 
     Why: A typo such as ``"HALF_UP"`` would otherwise fail later with a less helpful error.
     """
-    with pytest.raises(InvalidInputError, match=r"rounding_mode must be one of .*ROUND_HALF_UP"):
+    expected = (
+        "rounding_mode must be one of the decimal module's rounding modes, "
+        f"but received {value!r}. Use, for example, decimal.ROUND_HALF_UP."
+    )
+    with pytest.raises(InvalidInputError, match=f"^{re.escape(expected)}$"):
         validate_rounding_mode(value=value, name="rounding_mode")

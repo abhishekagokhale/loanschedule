@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - Exceptions in `loanschedule.exceptions`: `LoanScheduleError` and its subclasses `InvalidInputError` (also a `ValueError`), `ComponentError` and `CalculationError`, exported from the package.
 - Internal money handling: `Decimal`-only amounts, GBP, rounding half up to the penny, and a fixed decimal context so global `decimal` settings never change results.
-- Internal input validators (`validate_decimal`, `validate_rounding_mode`) that reject floats, ints, strings, NaN, Infinity and unknown rounding modes with messages showing the fix.
+- Internal input validators (`validate_decimal`, `validate_rounding_mode`) that reject floats, ints, strings, NaN, Infinity and unknown rounding modes with messages stating the value received and the fix.
 - Docstring examples now run as tests (`--doctest-modules`).
 - Every test has a docstring stating the scenario and why it matters, enforced by ruff.
 - Property-based tests (Hypothesis) for rounding.

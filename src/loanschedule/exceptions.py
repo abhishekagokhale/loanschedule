@@ -5,11 +5,14 @@ Every exception the library raises on purpose derives from :class:`LoanScheduleE
 
     >>> from loanschedule import LoanScheduleError
     >>> try:
-    ...     raise InvalidInputError("original_principal must be greater than zero.")
+    ...     raise InvalidInputError(
+    ...         "original_principal must be greater than zero, but received Decimal('-5')."
+    ...     )
     ... except LoanScheduleError as error:
-    ...     print(f"Could not build the schedule: {error}")
-    Could not build the schedule: original_principal must be greater than zero.
+    ...     print(f"Not built: {error}")
+    Not built: original_principal must be greater than zero, but received Decimal('-5').
 
+Every message states what was expected, the value actually received, and how to fix it.
 Errors carry extra context as notes (:meth:`BaseException.add_note`), which Python shows
 underneath the message in tracebacks, for example the component and repayment number involved.
 See ``docs/guides/errors.md`` for what each exception means and what to do about it.
@@ -40,9 +43,10 @@ class InvalidInputError(LoanScheduleError, ValueError):
 
     Raised before any calculation starts. The message names the argument and how to fix it.
     It is also a :class:`ValueError`, so existing ``except ValueError`` handlers still work.
+    The message names the argument, the value received, and the fix.
 
     Example:
-        >>> error = InvalidInputError('annual_rate must be a Decimal. Use Decimal("0.045").')
+        >>> error = InvalidInputError("annual_rate must be a Decimal, but received 0.045 (float).")
         >>> isinstance(error, ValueError)
         True
     """
@@ -56,7 +60,7 @@ class ComponentError(LoanScheduleError):
     as ``__cause__``. Notes name the component and the repayment number involved.
 
     Example:
-        >>> error = ComponentError("FixedPrincipal.repayment() returned a float; expected Decimal.")
+        >>> error = ComponentError("MyRule.repayment() returned 0.5, not a Decimal.")
         >>> error.add_note("Repayment number: 7")
         >>> error.__notes__
         ['Repayment number: 7']
@@ -67,12 +71,16 @@ class CalculationError(LoanScheduleError):
     """An internal consistency check failed while building a schedule.
 
     The library checks its own arithmetic, for example that every row balances and that the
-    final balance is exactly zero. This error means one of those checks failed, which points
-    to a bug in loanschedule rather than in your inputs. Please report it with the inputs used.
+    closing balance of the last repayment is what the loan's terms require. This error means
+    one of those checks failed, which points to a bug in loanschedule rather than in your
+    inputs. Please report it with the inputs used.
 
     Example:
-        >>> raise CalculationError("Final balance is 0.01, expected 0.00.")
+        >>> raise CalculationError(
+        ...     "Repayment 12 doesn't balance: expected a closing balance of 199276.68, "
+        ...     "but calculated 199276.67."
+        ... )
         Traceback (most recent call last):
         ...
-        loanschedule.exceptions.CalculationError: Final balance is 0.01, expected 0.00.
-    """
+        loanschedule.exceptions.CalculationError: Repayment 12 doesn't balance: expected a closing balance of 199276.68, but calculated 199276.67.
+    """  # noqa: E501
