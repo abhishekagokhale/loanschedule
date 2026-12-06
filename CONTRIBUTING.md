@@ -32,7 +32,7 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 
 ## Managing dependencies
 
-- **The library has no runtime dependencies** (decision record [0004](docs/design/decisions/0004-zero-runtime-dependencies.md)). Don't add any to `[project] dependencies`.
+- **Runtime dependencies are added deliberately** (decision record [04](docs/design_decisions/04-runtime-dependencies.md)): each needs a clear benefit and its own decision record.
 - **Development tools** live in the `dev` dependency group in `pyproject.toml`, and their exact versions are locked in **`uv.lock`**, which is committed. Everyone, and CI, uses the same versions.
 - **Common tasks:**
 
@@ -46,12 +46,12 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 
 - **Always commit `pyproject.toml` and `uv.lock` together.** CI runs `uv sync --locked`, which fails if they disagree.
 - **Automatic updates:** Dependabot opens a weekly pull request for newer dev tools and GitHub Actions versions. Merge it when CI is green.
-- See decision record [0005](docs/design/decisions/0005-dependency-management-with-uv.md) for the reasoning.
+- See decision record [05](docs/design_decisions/05-dependency-management-with-uv.md) for the reasoning.
 
 ## How work is organised
 
 ### Issues and milestones
-- Each release has a GitHub **milestone** (for example `v0.1.0`).
+- Each release has a GitHub **milestone** (for example `v0.1`).
 - Each issue is a **thin slice**: a small piece of functionality delivered with its code, tests and docs together.
 - Each issue lists what it depends on, its scope, and acceptance criteria.
 
@@ -68,10 +68,11 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 
 ### Definition of done
 - [ ] Known-answer data written and reviewed first, where figures are involved
-- [ ] Unit tests for every new public name; property and architecture tests extended
+- [ ] Unit tests for every new public name, each with a docstring stating the scenario and why it matters; property and architecture tests extended
+- [ ] Every error message states the expected value, the received value and the fix, tested with `pytest.raises(..., match=...)`
 - [ ] Docstrings, with an example, on every new public class, method and function
 - [ ] User docs updated: README and/or the relevant page in `docs/guides/`
-- [ ] A decision record in `docs/design/decisions/` if the slice makes a design decision
+- [ ] A decision record in `docs/design_decisions/` if the slice makes a design decision
 - [ ] `__all__` updated if public names were added
 - [ ] `CHANGELOG.md` updated under *Unreleased*
 - [ ] CI green: ruff, `mypy --strict`, tests with branch coverage of at least 95%
@@ -79,7 +80,7 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 
 ## Releasing
 
-Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), published with PyPI **Trusted Publishing**, so no API tokens are stored anywhere. See decision records [0003](docs/design/decisions/0003-versioning.md) and [0006](docs/design/decisions/0006-publishing-with-trusted-publishing.md).
+Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), published with PyPI **Trusted Publishing**, so no API tokens are stored anywhere. See decision records [03](docs/design_decisions/03-versioning.md) and [06](docs/design_decisions/06-publishing-with-trusted-publishing.md).
 
 ### Rehearse (any time)
 1. **Actions → Release → Run workflow** on `main`.
@@ -113,16 +114,30 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
 - **No underscore on standalone functions.** Module-level and nested helper functions have plain names. Underscore-prefixed private methods inside classes are fine. Internal code lives in `loanschedule/internal/` instead.
 - **Money is `Decimal`, never `float`.**
 - **Spelling:** US spelling in code (`amortization`), UK spelling in prose and docs (`amortisation`).
-- **Docstrings** use the Google style.
+- **Keep the test suite lean, but readable as a reference.** Doctests count as tests, so don't repeat a docstring example in a standalone unit test. Parametrised tests are welcome: their table of inputs and expected results shows how the code behaves at a glance, so list the cases a reader would want to see. Don't test Python's own features or the values of constants. Use property tests (Hypothesis) and architecture tests for broad rules. Property tests live in the same test file as the example tests for the module they cover, e.g. rounding properties in `tests/test_money.py`.
+- **Every test has a docstring** saying what it checks, in one plain sentence (the scenario), followed where useful by `Why:` and what would go wrong if it weren't tested. Ruff enforces that the docstring exists; reviewers check it's clear. For example:
+  ```python
+  def test_round_money_ignores_global_decimal_settings() -> None:
+      """Rounding gives the same result when the caller's global decimal context is unusual.
+
+      Why: Other code in the user's program can change ``decimal`` settings; schedules mustn't change.
+      """
+  ```
+- **Fixtures** describe the scenario they represent, the expected outcome and the source of any figures.
+- **Docstrings** use the Google style, with an `Example:` section. Examples are run as tests (`--doctest-modules`), so they must be correct.
+- **Error messages** state what was expected, **the value actually received**, and how to fix it, e.g. `annual_rate must be a Decimal, but received 0.045 (float). … Use Decimal("0.045") instead.` Every test of an error checks the message with `pytest.raises(SomeError, match=…)` (use `re.escape` for exact text), not just the exception type.
+- **Input checks** are `validate_…` functions in `loanschedule/internal/validators.py`. Each returns `None` if the value is valid, and otherwise raises `InvalidInputError` naming the argument, what's wrong, and the fix. They never convert or round a value. Yes/no questions are `is_…` functions instead, and transformations use verbs such as `round_money`.
+- **Internal code** lives in `loanschedule/internal/`. It may import `loanschedule.exceptions` but nothing else from the package (enforced by an architecture test).
 
 ## Documentation layout
+
+- **Docs describe only what is implemented.** Add or update them in the same change as the code they describe. No placeholders, future plans or links to GitHub issues and milestones: those are for planning, not for readers of the docs.
+
 
 | Folder | Contents |
 |---|---|
 | `docs/guides/` | How to use the library |
-| `docs/design/` | Architecture, naming and conventions |
-| `docs/design/decisions/` | Decision records: one short file per significant decision |
-| `docs/product/` | Product brief, user groups, roadmap, development process |
+| `docs/design_decisions/` | Decision records: one short file per significant decision |
 
 ## Reporting problems
 

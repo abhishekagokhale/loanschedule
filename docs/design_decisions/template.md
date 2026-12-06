@@ -1,8 +1,4 @@
-# NNNN. Title of the decision
-
-- **Status:** Proposed
-- **Date:** YYYY-MM-DD
-- **Issue:** #N
+# NN. Title of the decision
 
 ## Context
 - What problem or question prompted this decision?

@@ -1,8 +1,4 @@
-# 0001. Support Python 3.11 and later
-
-- **Status:** Accepted
-- **Date:** 2026-12-03
-- **Issue:** #1
+# 01. Support Python 3.11 and later
 
 ## Context
 - The library needs modern typing and error-handling features to keep its public API clear and its error messages helpful.

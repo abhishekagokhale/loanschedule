@@ -1,8 +1,4 @@
-# 0002. Licence under MIT
-
-- **Status:** Accepted
-- **Date:** 2026-12-03
-- **Issue:** #1
+# 02. Licence under MIT
 
 ## Context
 - The library is free and open source, built for its own sake rather than commercial gain.

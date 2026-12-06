@@ -25,7 +25,6 @@ classifiers = [
     "Topic :: Office/Business :: Financial",
     "Typing :: Typed",
 ]
-# No runtime dependencies: the core library uses the standard library only.
 dependencies = []
 
 # Development tools are a dependency group (PEP 735), managed by uv and locked in
@@ -58,8 +57,9 @@ include = ["src/loanschedule", "tests", "README.md", "LICENSE", "CHANGELOG.md"]
 # ---------------------------------------------------------------- testing
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = ["--strict-markers", "--strict-config", "-ra"]
+testpaths = ["tests", "src"]
+# --doctest-modules runs the examples in docstrings, so documentation stays correct.
+addopts = ["--strict-markers", "--strict-config", "-ra", "--doctest-modules"]
 xfail_strict = true
 
 [tool.coverage.run]
@@ -103,8 +103,6 @@ ignore = [
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
-[tool.ruff.lint.per-file-ignores]
-"tests/**" = ["D100", "D103"]
 
 # ---------------------------------------------------------------- typing
 
