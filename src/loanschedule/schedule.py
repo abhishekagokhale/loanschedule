@@ -14,6 +14,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Any
 
+from loguru import logger
+
 from loanschedule.internal.calculation import ScheduleColumns, calculate_annuity_schedule
 from loanschedule.internal.dates import add_months
 from loanschedule.internal.money import calculation_context
@@ -226,6 +228,7 @@ class ScheduleBuilder:
                 before the last repayment. This can happen for small loans at high rates over
                 long terms.
         """
+        logger.info("Building schedule for {}", self._describe_inputs())
         columns = calculate_annuity_schedule(
             original_principal=self.original_principal,
             annual_rate=self.annual_rate,
@@ -235,6 +238,23 @@ class ScheduleBuilder:
             rounding=self.rounding_mode,
         )
         return AmortizationSchedule(builder=self, _columns=columns)
+
+    def _describe_inputs(self) -> str:
+        """Return every input as ``name=value`` pairs, in field order, for log messages.
+
+        Built from the dataclass fields, so new inputs appear in the log automatically.
+        """
+        pairs = []
+        for item in dataclasses.fields(self):
+            value = getattr(self, item.name)
+            if isinstance(value, Enum):
+                shown = value.name
+            elif isinstance(value, str) or value is None:
+                shown = repr(value)
+            else:
+                shown = str(value)
+            pairs.append(f"{item.name}={shown}")
+        return ", ".join(pairs)
 
 
 @dataclass(frozen=True, kw_only=True, slots=True, repr=False)
