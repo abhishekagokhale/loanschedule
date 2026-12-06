@@ -114,6 +114,7 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
 - **No underscore on standalone functions.** Module-level and nested helper functions have plain names. Underscore-prefixed private methods inside classes are fine. Internal code lives in `loanschedule/internal/` instead.
 - **Money is `Decimal`, never `float`.**
 - **Spelling:** US spelling in code (`amortization`), UK spelling in prose and docs (`amortisation`).
+- **Keep the test suite lean, but readable as a reference.** Doctests count as tests, so don't repeat a docstring example in a standalone unit test. Parametrised tests are welcome: their table of inputs and expected results shows how the code behaves at a glance, so list the cases a reader would want to see. Don't test Python's own features or the values of constants. Use property tests and architecture tests for broad rules.
 - **Every test has a docstring** saying what it checks, in one plain sentence (the scenario), followed where useful by `Why:` and what would go wrong if it weren't tested. Ruff enforces that the docstring exists; reviewers check it's clear. For example:
   ```python
   def test_round_money_ignores_global_decimal_settings() -> None:

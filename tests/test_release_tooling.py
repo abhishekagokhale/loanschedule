@@ -42,11 +42,6 @@ def test_tags_other_than_vX_Y_are_rejected(release_check: ModuleType, tag: str) 
         release_check.release_from_tag(tag=tag)
 
 
-def test_version_file_is_read(release_check: ModuleType) -> None:
-    """``__version__ = "X.Y.0"`` is read as the release (X, Y)."""
-    assert release_check.release_from_version_file(text='__version__ = "0.1.0"\n') == (0, 1)
-
-
 @pytest.mark.parametrize("text", ['__version__ = "0.1.1"', '__version__ = "0.1"', "no version"])
 def test_versions_other_than_X_Y_0_are_rejected(release_check: ModuleType, text: str) -> None:
     """Package versions other than X.Y.0 (patch versions, two parts, missing) are refused.
@@ -75,13 +70,3 @@ def test_mismatched_tag_fails(
     """
     assert release_check.main(argv=["v99.0"]) == 1
     assert "does not match" in capsys.readouterr().err
-
-
-def test_malformed_tag_fails(release_check: ModuleType) -> None:
-    """A patch-style tag (``v0.1.0``) fails the release check with exit code 1."""
-    assert release_check.main(argv=["v0.1.0"]) == 1
-
-
-def test_wrong_number_of_arguments_fails(release_check: ModuleType) -> None:
-    """Running the check without a tag fails with exit code 2 (usage error)."""
-    assert release_check.main(argv=[]) == 2

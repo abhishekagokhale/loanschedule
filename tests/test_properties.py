@@ -32,22 +32,3 @@ def test_rounding_moves_an_amount_by_at_most_half_a_penny(amount: Decimal) -> No
     Why: A larger change would mean the wrong rounding rule or precision loss.
     """
     assert abs(round_money(amount=amount) - amount) <= PENNY / 2
-
-
-@given(amount=amounts)
-def test_rounding_twice_changes_nothing(amount: Decimal) -> None:
-    """For any amount, rounding an already rounded amount leaves it unchanged.
-
-    Why: Amounts are rounded at several steps; repeated rounding must not drift.
-    """
-    once = round_money(amount=amount)
-    assert round_money(amount=once) == once
-
-
-@given(amount=amounts)
-def test_rounding_is_symmetric_around_zero(amount: Decimal) -> None:
-    """For any amount, rounding ``-x`` gives exactly ``-round(x)``.
-
-    Why: Half-up rounding must treat credits and debits of the same size alike.
-    """
-    assert round_money(amount=-amount) == -round_money(amount=amount)

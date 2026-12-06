@@ -1,7 +1,8 @@
 """Tests for the input validators in ``loanschedule.internal.validators``.
 
-Error messages are matched in full with ``pytest.raises(..., match=...)``, so every test checks
-the argument name, the value received and the suggested fix together.
+Error messages are matched in full with ``pytest.raises(..., match=...)``, so each test checks
+the argument name, the value received and the suggested fix together. Valid inputs and the
+``"HALF_UP"`` typo also appear in the module's doctests.
 """
 
 import re
@@ -12,16 +13,6 @@ import pytest
 from loanschedule import InvalidInputError
 from loanschedule.internal import money
 from loanschedule.internal.validators import validate_decimal, validate_rounding_mode
-
-# ---------------------------------------------------------------- validate_decimal
-
-
-def test_validate_decimal_accepts_a_valid_amount() -> None:
-    """A finite ``Decimal`` passes: no exception is raised.
-
-    Why: Valid inputs must never be rejected; the validator only raises for bad values.
-    """
-    validate_decimal(value=Decimal("250000.00"), name="original_principal")
 
 
 @pytest.mark.parametrize(
@@ -78,9 +69,6 @@ def test_validate_decimal_rejects_nan_and_infinity_and_states_the_value(value: s
     )
     with pytest.raises(InvalidInputError, match=f"^{re.escape(expected)}$"):
         validate_decimal(value=Decimal(value), name="original_principal")
-
-
-# ---------------------------------------------------------------- validate_rounding_mode
 
 
 @pytest.mark.parametrize("mode", sorted(money.ROUNDING_MODES))

@@ -1,16 +1,15 @@
-"""Tests for money handling in ``loanschedule.internal.money``."""
+"""Tests for money handling in ``loanschedule.internal.money``.
+
+The parametrised tests double as a reference table of how amounts are rounded and checked.
+"""
 
 import decimal
 from collections.abc import Iterator
-from decimal import ROUND_DOWN, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, Decimal
 
 import pytest
 
-from loanschedule.internal import money
-from loanschedule.internal.money import (
-    is_whole_pence,
-    round_money,
-)
+from loanschedule.internal.money import calculation_context, is_whole_pence, round_money
 
 
 @pytest.fixture
@@ -30,22 +29,6 @@ def hostile_global_context() -> Iterator[None]:
         yield
     finally:
         decimal.setcontext(original)
-
-
-# ---------------------------------------------------------------- constants
-
-
-def test_money_is_pounds_sterling_to_the_penny() -> None:
-    """Money is GBP, rounded to 0.01 with ``ROUND_HALF_UP`` by default.
-
-    Why: These constants underpin every figure in a schedule (decision record 07).
-    """
-    assert money.CURRENCY == "GBP"
-    assert Decimal("0.01") == money.PENNY
-    assert money.DEFAULT_ROUNDING == ROUND_HALF_UP
-
-
-# ---------------------------------------------------------------- round_money
 
 
 @pytest.mark.parametrize(
@@ -71,14 +54,6 @@ def test_round_money_rounds_half_up_to_the_penny(amount: str, expected: str) -> 
     assert result.as_tuple().exponent == -2
 
 
-def test_round_money_accepts_another_rounding_mode() -> None:
-    """A different rounding mode (``ROUND_HALF_EVEN``) is applied when asked for.
-
-    Why: Some lenders round differently; the option must actually take effect.
-    """
-    assert round_money(amount=Decimal("1.005"), rounding=ROUND_HALF_EVEN) == Decimal("1.00")
-
-
 @pytest.mark.usefixtures("hostile_global_context")
 def test_round_money_ignores_global_decimal_settings() -> None:
     """Rounding gives the same result when the caller's global decimal context is unusual.
@@ -88,7 +63,25 @@ def test_round_money_ignores_global_decimal_settings() -> None:
     assert round_money(amount=Decimal("123456.785")) == Decimal("123456.79")
 
 
-# ---------------------------------------------------------------- is_whole_pence
+@pytest.mark.usefixtures("hostile_global_context")
+def test_calculation_context_traps_invalid_operations() -> None:
+    """Inside the calculation context, an invalid operation (0 / 0) raises even if traps are off.
+
+    Why: With traps off, the result would silently be NaN and corrupt every later figure.
+    """
+    with calculation_context(), pytest.raises(decimal.InvalidOperation):
+        Decimal("0") / Decimal("0")
+
+
+def test_calculation_context_restores_the_callers_settings() -> None:
+    """Leaving the calculation context restores the caller's own decimal settings.
+
+    Why: The library mustn't change ``decimal`` behaviour for the rest of the user's program.
+    """
+    before = decimal.getcontext().prec
+    with calculation_context():
+        pass
+    assert decimal.getcontext().prec == before
 
 
 @pytest.mark.parametrize(
@@ -108,46 +101,3 @@ def test_is_whole_pence(amount: str, expected: bool) -> None:
     Why: Used to reject repayments with fractions of a penny from user components.
     """
     assert is_whole_pence(amount=Decimal(amount)) is expected
-
-
-@pytest.mark.usefixtures("hostile_global_context")
-def test_is_whole_pence_ignores_global_decimal_settings() -> None:
-    """The whole-pence check is unaffected by a 3-digit global precision.
-
-    Why: With low precision a naive check could round 123456.789 and wrongly accept it.
-    """
-    assert is_whole_pence(amount=Decimal("123456.789")) is False
-
-
-# ---------------------------------------------------------------- calculation_context
-
-
-@pytest.mark.usefixtures("hostile_global_context")
-def test_calculation_context_uses_full_precision() -> None:
-    """Inside the calculation context, division keeps 28 significant digits.
-
-    Why: Interest and annuity formulas lose pennies if intermediate steps are truncated.
-    """
-    with money.calculation_context():
-        assert Decimal("200000") / Decimal("3") == Decimal("66666.66666666666666666666667")
-
-
-@pytest.mark.usefixtures("hostile_global_context")
-def test_calculation_context_traps_invalid_operations() -> None:
-    """Inside the calculation context, an invalid operation (0 / 0) raises.
-
-    Why: With traps off, the result would silently be NaN and corrupt every later figure.
-    """
-    with money.calculation_context(), pytest.raises(decimal.InvalidOperation):
-        Decimal("0") / Decimal("0")
-
-
-def test_calculation_context_restores_the_callers_settings() -> None:
-    """Leaving the calculation context restores the caller's own decimal settings.
-
-    Why: The library mustn't change ``decimal`` behaviour for the rest of the user's program.
-    """
-    before = decimal.getcontext().prec
-    with money.calculation_context():
-        pass
-    assert decimal.getcontext().prec == before

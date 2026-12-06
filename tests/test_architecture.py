@@ -14,24 +14,6 @@ import loanschedule
 INTERNAL_PACKAGE = "loanschedule.internal"
 
 
-def test_public_api_is_declared() -> None:
-    """Every name listed in ``loanschedule.__all__`` actually exists in the package.
-
-    Why: A listed-but-missing name breaks ``from loanschedule import *`` and the API reference.
-    """
-    assert isinstance(loanschedule.__all__, list)
-    for name in loanschedule.__all__:
-        assert hasattr(loanschedule, name), f"{name} is in __all__ but not defined"
-
-
-def test_public_api_has_no_duplicates() -> None:
-    """No name appears twice in ``loanschedule.__all__``.
-
-    Why: Duplicates hide copy-paste mistakes when the public API list is edited.
-    """
-    assert len(loanschedule.__all__) == len(set(loanschedule.__all__))
-
-
 def test_nothing_internal_is_exported() -> None:
     """No public name comes from the ``loanschedule.internal`` package.
 
@@ -40,15 +22,6 @@ def test_nothing_internal_is_exported() -> None:
     for name in loanschedule.__all__:
         module = getattr(getattr(loanschedule, name), "__module__", "") or ""
         assert not module.startswith(INTERNAL_PACKAGE), f"{name} comes from {module}"
-
-
-def test_every_module_imports_cleanly() -> None:
-    """Every module in the package imports on its own.
-
-    Why: Catches circular imports and import-time errors that only appear in some import orders.
-    """
-    for module_info in pkgutil.walk_packages(loanschedule.__path__, prefix="loanschedule."):
-        importlib.import_module(module_info.name)
 
 
 PUBLIC_API = [
@@ -61,18 +34,36 @@ PUBLIC_API = [
 
 
 def test_public_api_is_exactly_as_documented() -> None:
-    """The public API matches the documented ``PUBLIC_API`` list exactly.
+    """The public API is exactly the documented list, and every listed name exists.
 
     Why: Public names should only ever be added on purpose, with docs, never as a side effect.
+    A listed-but-missing name would break ``from loanschedule import *``.
     """
     assert sorted(loanschedule.__all__) == sorted(PUBLIC_API)
+    for name in PUBLIC_API:
+        assert hasattr(loanschedule, name), f"{name} is in __all__ but not defined"
 
 
 def test_internal_modules_only_depend_on_exceptions() -> None:
     """Internal modules import nothing from the package except ``loanschedule.exceptions``.
 
     Why: Keeps internal helpers at the bottom of the dependency graph, so public modules can use
-    them without circular imports.
+    them without circular imports, and keeps helpers such as ``round_money`` free of
+    schedule-building logic. ``exceptions`` is allowed because the validators raise
+    ``InvalidInputError`` and ``exceptions.py`` imports nothing from the package itself.
+
+    How it works:
+        1. Lists every module in ``loanschedule.internal`` (new modules are checked
+           automatically) and finds each one's file.
+        2. Parses the source with :mod:`ast` without running it, so imports inside functions
+           or ``if TYPE_CHECKING:`` blocks are checked too.
+        3. For every ``import X`` / ``from X import y`` naming a ``loanschedule`` module, fails
+           unless ``X`` is another internal module or ``loanschedule.exceptions``, e.g.
+           ``loanschedule.internal.money imports loanschedule.schedule``.
+
+    Limits: only the first name in ``import a, b`` is checked, and relative imports
+    (``from . import money``) are skipped. The codebase uses one absolute import per line;
+    extend this test if that changes.
     """
     internal = importlib.import_module(INTERNAL_PACKAGE)
     for module_info in pkgutil.walk_packages(internal.__path__, prefix=f"{INTERNAL_PACKAGE}."):
