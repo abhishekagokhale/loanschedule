@@ -19,7 +19,7 @@ def hostile_global_context() -> Iterator[None]:
 
     Scenario: 3-digit precision, rounding towards zero, and no error traps.
     Expected: library results are identical to those under default settings.
-    Source: decision record 0007 (calculation context isolation).
+    Source: decision record 07 (calculation context isolation).
     """
     original = decimal.getcontext().copy()
     context = decimal.getcontext()
@@ -38,7 +38,7 @@ def hostile_global_context() -> Iterator[None]:
 def test_money_is_pounds_sterling_to_the_penny() -> None:
     """Money is GBP, rounded to 0.01 with ``ROUND_HALF_UP`` by default.
 
-    Why: These constants underpin every figure in a schedule (decision record 0007).
+    Why: These constants underpin every figure in a schedule (decision record 07).
     """
     assert money.CURRENCY == "GBP"
     assert Decimal("0.01") == money.PENNY

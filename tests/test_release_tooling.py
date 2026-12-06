@@ -36,7 +36,7 @@ def test_valid_tags_are_read(
 def test_tags_other_than_vX_Y_are_rejected(release_check: ModuleType, tag: str) -> None:
     """Patch-style (``v0.1.0``), unprefixed and malformed tags are refused.
 
-    Why: Releases are major or minor only (decision record 0003); a wrong tag must not publish.
+    Why: Releases are major or minor only (decision record 03); a wrong tag must not publish.
     """
     with pytest.raises(ValueError, match=r"vX\.Y"):
         release_check.release_from_tag(tag=tag)

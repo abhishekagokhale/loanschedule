@@ -1,8 +1,4 @@
-# 0004. No runtime dependencies in the core library
-
-- **Status:** Accepted
-- **Date:** 2026-12-03
-- **Issue:** #1
+# 04. No runtime dependencies in the core library
 
 ## Context
 - Users at lenders often work in locked-down environments where every new package needs approval.

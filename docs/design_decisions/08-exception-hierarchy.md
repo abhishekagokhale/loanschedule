@@ -1,8 +1,4 @@
-# 0008. One base exception with three specific exceptions
-
-- **Status:** Accepted
-- **Date:** 2026-12-05
-- **Issue:** #3
+# 08. One base exception with three specific exceptions
 
 ## Context
 - Users need to tell library problems apart from ordinary Python bugs, and to handle them in one place.
@@ -24,5 +20,5 @@
 
 ## Consequences
 - `except LoanScheduleError` catches every deliberate library error; `except ValueError` still catches bad inputs.
-- Notes rely on Python 3.11's `add_note()` (decision record 0001).
+- Notes rely on Python 3.11's `add_note()` (decision record 01).
 - New error classes are added only when users would need to handle them differently.

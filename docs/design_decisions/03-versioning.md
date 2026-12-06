@@ -1,8 +1,4 @@
-# 0003. First release is 0.1; major and minor releases only
-
-- **Status:** Accepted
-- **Date:** 2026-12-03
-- **Issue:** #1
+# 03. First release is 0.1; major and minor releases only
 
 ## Context
 - The public API is new and may change between early releases.

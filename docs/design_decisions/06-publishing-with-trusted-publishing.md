@@ -1,12 +1,8 @@
-# 0006. Publish to PyPI with Trusted Publishing from GitHub Actions
-
-- **Status:** Accepted
-- **Date:** 2026-12-05
-- **Issue:** #2
+# 06. Publish to PyPI with Trusted Publishing from GitHub Actions
 
 ## Context
 - Releases should be repeatable and safe: one command, no secrets to leak, and no accidental uploads.
-- There is no placeholder release (decision record 0003), so the first real upload must work first time.
+- There is no placeholder release (decision record 03), so the first real upload must work first time.
 
 ## Decision
 - Publish from a GitHub Actions workflow (`release.yml`) using PyPI **Trusted Publishing**: PyPI trusts this repository's workflow directly, so no API tokens are created or stored.

@@ -47,4 +47,4 @@ How loanschedule handles amounts of money and interest rates, and what that mean
 
 ## Why
 
-See decision record [0007](../design/decisions/0007-decimal-money-gbp-half-up.md).
+See decision record [07](../design_decisions/07-decimal-money-gbp-half-up.md).

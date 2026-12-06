@@ -18,7 +18,7 @@ Each release has a [milestone](https://github.com/abhishekagokhale/loanschedule/
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup with uv, the slice-by-slice way of working, and conventions. Design decisions are recorded in [docs/design/decisions](docs/design/decisions/).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup with uv, the slice-by-slice way of working, and conventions. Design decisions are recorded in [docs/design_decisions](docs/design_decisions/).
 
 ## Licence
 

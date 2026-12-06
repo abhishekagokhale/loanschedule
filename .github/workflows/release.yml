@@ -6,7 +6,7 @@
 #               checks the tag matches the package version, publishes to TestPyPI,
 #               then to PyPI once a reviewer approves the `pypi` environment.
 #
-# See CONTRIBUTING.md → Releasing, and decision record 0006.
+# See CONTRIBUTING.md → Releasing, and decision record 06.
 name: Release
 
 on:

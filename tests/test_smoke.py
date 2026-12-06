@@ -17,7 +17,7 @@ def test_package_imports() -> None:
 def test_version_is_a_three_part_version() -> None:
     """``__version__`` has the form X.Y.Z, e.g. ``0.1.0`` for release 0.1.
 
-    Why: Build tools and the release check expect this form (decision record 0003).
+    Why: Build tools and the release check expect this form (decision record 03).
     """
     assert re.fullmatch(r"\d+\.\d+\.\d+", loanschedule.__version__)
 
@@ -34,7 +34,7 @@ def test_package_has_no_runtime_dependencies() -> None:
     """Installing the package pulls in no other packages; optional extras are allowed.
 
     Why: Zero runtime dependencies is a promise to users in locked-down environments
-    (decision record 0004); this stops one being added by accident.
+    (decision record 04); this stops one being added by accident.
     """
     requirements = metadata.requires("loanschedule") or []
     runtime = [req for req in requirements if "extra ==" not in req]
@@ -44,7 +44,7 @@ def test_package_has_no_runtime_dependencies() -> None:
 def test_licence_is_mit() -> None:
     """The installed package declares ``License-Expression: MIT``.
 
-    Why: PyPI and corporate licence scanners read this field (decision record 0002).
+    Why: PyPI and corporate licence scanners read this field (decision record 02).
     """
     assert metadata.metadata("loanschedule")["License-Expression"] == "MIT"
 

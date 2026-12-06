@@ -44,4 +44,4 @@ What loanschedule's exceptions mean and what to do about each. They are defined 
 
 ## Why
 
-See decision record [0008](../design/decisions/0008-exception-hierarchy.md).
+See decision record [08](../design_decisions/08-exception-hierarchy.md).

@@ -32,7 +32,7 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 
 ## Managing dependencies
 
-- **The library has no runtime dependencies** (decision record [0004](docs/design/decisions/0004-zero-runtime-dependencies.md)). Don't add any to `[project] dependencies`.
+- **The library has no runtime dependencies** (decision record [04](docs/design_decisions/04-zero-runtime-dependencies.md)). Don't add any to `[project] dependencies`.
 - **Development tools** live in the `dev` dependency group in `pyproject.toml`, and their exact versions are locked in **`uv.lock`**, which is committed. Everyone, and CI, uses the same versions.
 - **Common tasks:**
 
@@ -46,7 +46,7 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 
 - **Always commit `pyproject.toml` and `uv.lock` together.** CI runs `uv sync --locked`, which fails if they disagree.
 - **Automatic updates:** Dependabot opens a weekly pull request for newer dev tools and GitHub Actions versions. Merge it when CI is green.
-- See decision record [0005](docs/design/decisions/0005-dependency-management-with-uv.md) for the reasoning.
+- See decision record [05](docs/design_decisions/05-dependency-management-with-uv.md) for the reasoning.
 
 ## How work is organised
 
@@ -72,7 +72,7 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 - [ ] Every error message states the expected value, the received value and the fix, tested with `pytest.raises(..., match=...)`
 - [ ] Docstrings, with an example, on every new public class, method and function
 - [ ] User docs updated: README and/or the relevant page in `docs/guides/`
-- [ ] A decision record in `docs/design/decisions/` if the slice makes a design decision
+- [ ] A decision record in `docs/design_decisions/` if the slice makes a design decision
 - [ ] `__all__` updated if public names were added
 - [ ] `CHANGELOG.md` updated under *Unreleased*
 - [ ] CI green: ruff, `mypy --strict`, tests with branch coverage of at least 95%
@@ -80,7 +80,7 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 
 ## Releasing
 
-Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), published with PyPI **Trusted Publishing**, so no API tokens are stored anywhere. See decision records [0003](docs/design/decisions/0003-versioning.md) and [0006](docs/design/decisions/0006-publishing-with-trusted-publishing.md).
+Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), published with PyPI **Trusted Publishing**, so no API tokens are stored anywhere. See decision records [03](docs/design_decisions/03-versioning.md) and [06](docs/design_decisions/06-publishing-with-trusted-publishing.md).
 
 ### Rehearse (any time)
 1. **Actions → Release → Run workflow** on `main`.
@@ -133,8 +133,8 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
 | Folder | Contents |
 |---|---|
 | `docs/guides/` | How to use the library |
-| `docs/design/` | Architecture, naming and conventions |
-| `docs/design/decisions/` | Decision records: one short file per significant decision |
+| `docs/design_decisions/` | Decision records: one short file per significant decision |
+| `docs/` (top level) | Architecture overview, and naming and conventions (added in #11) |
 | `docs/product/` | Product brief, user groups, roadmap, development process |
 
 ## Reporting problems

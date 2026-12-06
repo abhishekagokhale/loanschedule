@@ -4,7 +4,7 @@ Every calculation in the library runs inside :func:`calculation_context`, a fixe
 context, so results never depend on the caller's global :mod:`decimal` settings.
 
 Internal module: see ``docs/guides/money-and-precision.md`` for the user-facing rules and
-decision record 0007 for the reasoning. Input checks are in ``internal/validators.py``.
+decision record 07 for the reasoning. Input checks are in ``internal/validators.py``.
 """
 
 from contextlib import AbstractContextManager

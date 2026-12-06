@@ -1,6 +1,6 @@
 """Check that a release tag matches the package version before anything is published.
 
-Releases are major or minor only (decision record 0003): tags look like ``v0.1`` and the
+Releases are major or minor only (decision record 03): tags look like ``v0.1`` and the
 package version string looks like ``0.1.0``.
 
 Usage::

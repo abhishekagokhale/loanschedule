@@ -1,8 +1,4 @@
-# 0007. Decimal money, GBP only, rounded half up to the penny
-
-- **Status:** Accepted
-- **Date:** 2026-12-05
-- **Issue:** #3
+# 07. Decimal money, GBP only, rounded half up to the penny
 
 ## Context
 - Schedules must be exact to the penny: lenders reconcile them against statements and systems.
