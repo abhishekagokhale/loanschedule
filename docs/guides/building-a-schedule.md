@@ -1,76 +1,79 @@
 # Building a schedule
 
-A schedule is built in two steps: describe the loan with a `ScheduleBuilder`, then call `build_schedule()`.
+Describe the loan with a `Loan`, then pass it to `build_schedule`.
 
 ```pycon
 >>> from datetime import date
 >>> from decimal import Decimal
->>> from loanschedule import ScheduleBuilder
->>> schedule = ScheduleBuilder(
+>>> from loanschedule import Loan, build_schedule, total_interest
+>>> loan = Loan(
 ...     original_principal=Decimal("200000.00"),
 ...     annual_rate=Decimal("0.045"),
 ...     number_of_repayments=300,
 ...     start_date=date(2027, 1, 1),
-... ).build_schedule()
->>> schedule[0].amount
+... )
+>>> schedule = build_schedule(loan)
+>>> schedule.repayments[0].amount
 Decimal('1111.66')
->>> schedule.total_interest
+>>> total_interest(schedule)
 Decimal('133500.69')
 ```
 
-## The builder's inputs
+Loans, schedules and repayments are immutable records. Everything else is a function that takes one of them and returns a new value.
+
+## The loan's inputs
 
 Every input must be named. Money and rates are `Decimal` (see [Money and precision](money-and-precision.md)).
 
 | Input | Required | Default | Meaning |
 |---|---|---|---|
-| `original_principal` | Yes | | The amount borrowed, greater than 0. Rounded to the penny. |
+| `original_principal` | Yes | | The amount borrowed, greater than 0. Rounded to the penny, half up: £1,000.005 is lent as £1,000.01. |
 | `annual_rate` | Yes | | The fixed yearly rate as a fraction: `Decimal("0.045")` is 4.5%. 0 or more, with at most 10 decimal places. |
 | `number_of_repayments` | Yes | | How many repayments repay the loan: 300 is 25 years of monthly repayments. |
 | `start_date` | Yes | | The date the loan starts, as a `date`. |
 | `repayment_frequency` | No | `RepaymentFrequency.MONTHLY` | How often repayments fall due. |
 | `loan_id` | No | `None` | An identifier of your choice, carried through to the schedule. |
 | `scenario_label` | No | `"contractual"` | A name for this set of inputs, such as `"rates +2%"`. |
-| `rounding_mode` | No | `decimal.ROUND_HALF_UP` | How money is rounded to the penny. |
+| `rounding_mode` | No | `decimal.ROUND_HALF_UP` | How money is rounded to the penny: the repayment, each month's interest and the principal. |
 
-Inputs are checked when the builder is created, so an invalid builder can't exist. Each error names the input, the value received and the fix:
+Inputs are checked when the `Loan` is created, so an invalid loan can't exist. Each error names the input, the value received and the fix:
 
 ```
 InvalidInputError: annual_rate must have at most 10 decimal places, but received
 Decimal('0.04500000001'), which has 11. Round it first, for example with .quantize(Decimal("1E-10")).
 ```
 
-## Inspecting a builder before building
+A valid loan can still be refused when its schedule is built, in one rare case: see "Loans that rounding would overpay" below.
 
-A builder is a frozen dataclass, so printing it shows every input, including the defaults you didn't pass:
+## Inspecting a loan before building
 
-```pycon
->>> builder = schedule.builder
->>> builder
-ScheduleBuilder(original_principal=Decimal('200000.00'), annual_rate=Decimal('0.045'),
-number_of_repayments=300, start_date=datetime.date(2027, 1, 1),
-repayment_frequency=<RepaymentFrequency.MONTHLY: 12>, loan_id=None,
-scenario_label='contractual', rounding_mode='ROUND_HALF_UP')
+Printing a loan shows every input, including the defaults you didn't pass. Python prints it on one line; it's wrapped here to fit:
+
+```
+Loan(original_principal=Decimal('200000.00'), annual_rate=Decimal('0.045'),
+     number_of_repayments=300, start_date=datetime.date(2027, 1, 1),
+     repayment_frequency=<RepaymentFrequency.MONTHLY: 12>, loan_id=None,
+     scenario_label='contractual', rounding_mode='ROUND_HALF_UP')
 ```
 
-It also answers questions about the loan without building it:
+These functions describe a loan without building its schedule:
 
-| Property | Example | Meaning |
+| Function | Example | Meaning |
 |---|---|---|
-| `repayments_per_year` | `12` | From `repayment_frequency` |
-| `term_years` | `Decimal('25')` | Number of repayments ÷ repayments per year |
-| `due_dates` | `(date(2027, 2, 1), …)` | The due date of every repayment |
-| `maturity_date` | `date(2052, 1, 1)` | The last due date |
+| `due_dates(loan)` | `(date(2027, 2, 1), …)` | The due date of every repayment |
+| `maturity_date(loan)` | `date(2052, 1, 1)` | The last due date |
+| `term_years(loan)` | `Decimal('25')` | Number of repayments ÷ repayments per year. Not rounded, so 301 monthly repayments gives `Decimal('25.08333333333333333333333333')`. |
 
-Builders with the same inputs are equal (`==`).
+Loans with the same inputs are equal (`==`).
 
 ## What-if scenarios
 
-`replace()` returns a copy with some inputs changed, checked like a new builder. The original is unchanged.
+`dataclasses.replace` returns a copy with some inputs changed. The copy is checked like a new loan, and the original is unchanged.
 
 ```pycon
->>> higher_rates = builder.replace(annual_rate=Decimal("0.065"), scenario_label="rates +2%")
->>> higher_rates.build_schedule()[0].amount
+>>> import dataclasses
+>>> higher_rates = dataclasses.replace(loan, annual_rate=Decimal("0.065"), scenario_label="rates +2%")
+>>> build_schedule(higher_rates).repayments[0].amount
 Decimal('1350.41')
 ```
 
@@ -82,22 +85,20 @@ Decimal('1350.41')
 - **The split.** The rest of the repayment, after interest, repays principal.
 - **The last repayment** is the opening balance plus that month's interest, so the loan closes at exactly 0.00. It differs from the level repayment by the pennies that rounding moved along the way (£1,114.35 instead of £1,111.66 for the example above).
 - **Checks.** Every row is checked to add up, and the schedule to end at 0.00. A failure raises `CalculationError`, which would mean a bug in the library (see [Exceptions](exceptions.md)).
-- **Loans that rounding would overpay.** Rounding the repayment up to the penny overpays by up to half a penny a month, and interest compounds that overpayment. For ordinary loans it only changes the last repayment by a few pounds, but for a small loan at a high rate over a long term it can repay the loan before the last repayment. For example, £1.50 over 300 repayments at 0% is 1p a month, which clears it by month 150. In that case `build_schedule()` raises `InvalidInputError` asking for fewer repayments or a larger principal.
+- **Loans that rounding would overpay.** Rounding the repayment to the penny moves it by up to half a penny a month, and interest compounds that. For ordinary loans it only changes the last repayment by a few pounds. For a small loan at a high rate over a long term, it can matter a lot:
+  - If the repayment was rounded up, it can repay the loan before the last repayment. `build_schedule` then raises `InvalidInputError`, naming the repayment that overpays and asking for fewer repayments or a larger principal. For example, £1,482.59 at 24% over 419 months, or £1.50 at 0% over 300 months (1p a month clears it by month 150).
+  - If it was rounded down, the last repayment grows instead: £1,482.59 at 25% over 419 months ends with a last repayment of £1,513.48.
 
 ## What comes back
 
-`build_schedule()` returns an `AmortizationSchedule`. It behaves like a read-only sequence of rows:
+`build_schedule` returns a `Schedule` with two fields:
 
-| Use | Gives |
-|---|---|
-| `len(schedule)` | The number of repayments, e.g. 300 |
-| `schedule[0]`, `schedule[-1]` | The first and last repayments |
-| `for row in schedule:` | Each repayment in order |
-| `schedule.repayments` | All repayments, as a tuple |
+- `loan`: the `Loan` it was built from.
+- `repayments`: a tuple with one `Repayment` per repayment period, in order. It's an ordinary tuple, so `len(schedule.repayments)`, `schedule.repayments[-1]`, `schedule.repayments[:12]` and `for row in schedule.repayments:` all work.
 
-It also has `total_interest`, `total_repaid`, `loan_id`, `scenario_label`, and `builder`, the `ScheduleBuilder` that produced it. Building twice from the same builder gives equal schedules.
+Building the same loan twice gives equal schedules. `total_interest(schedule)` and `total_repaid(schedule)` add up the repayments.
 
-Each row is a `ScheduledRepayment`:
+Each `Repayment` has these fields:
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -112,5 +113,3 @@ Each row is a `ScheduledRepayment`:
 | `interest_capitalised` | `Decimal`, 2 dp | Interest added to the balance instead of paid: 0.00 for these loans |
 | `principal_repaid` | `Decimal`, 2 dp | The part of the repayment that reduces the balance |
 | `closing_balance` | `Decimal`, 2 dp | The balance after the repayment |
-
-Builders, schedules and rows are all immutable.

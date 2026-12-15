@@ -56,7 +56,7 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 - Each issue lists what it depends on, its scope, and acceptance criteria.
 
 ### Slice by slice
-- **Expected figures first.** Where a slice produces numbers, its known-answer test data is written and reviewed before the code.
+- **Expected figures first.** Where a slice produces numbers, its known-answer test data is written and reviewed before the code. Build it in a spreadsheet using formulas (such as PMT, EDATE and ROUND), not values typed in, so it's independent of the library. Commit the workbook to `tests/data/known_answers/`, recalculated, next to a CSV export with one column per row field, money at 2 decimal places and rates at 10. Start the CSV with `#` comment lines giving the inputs, the rules and the source.
 - **Code, tests and docs in the same pull request.** A slice isn't done until all three are.
 - **`main` stays releasable.** Every merge leaves the package installable, tested and documented.
 
@@ -109,7 +109,7 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
 ## Code conventions
 
 - **Keyword-only arguments everywhere.** Every public function, method and constructor uses `*` so arguments must be named.
-- **Frozen dataclasses** for inputs, components and results: `@dataclass(frozen=True, kw_only=True, slots=True)`.
+- **Records and functions** (see [decision record 09](docs/design_decisions/09-records-and-functions.md)). Data lives in frozen dataclasses: `@dataclass(frozen=True, kw_only=True, slots=True)`. Behaviour lives in plain functions that take a record and return a new value, such as `build_schedule(loan)`, rather than in methods. Plug-in points take plain functions.
 - **Explicit protocol inheritance.** A custom component names the protocol it implements, for example `class MyRate(InterestRatePath):`.
 - **No underscore on standalone functions.** Module-level and nested helper functions have plain names. Underscore-prefixed private methods inside classes are fine. Internal code lives in `loanschedule/internal/` instead.
 - **Money is `Decimal`, never `float`.**
@@ -127,7 +127,7 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
 - **Docstrings** use the Google style, with an `Example:` section. Examples are run as tests (`--doctest-modules`), so they must be correct.
 - **Error messages** state what was expected, **the value actually received**, and how to fix it, e.g. `annual_rate must be a Decimal, but received 0.045 (float). … Use Decimal("0.045") instead.` Every test of an error checks the message with `pytest.raises(SomeError, match=…)` (use `re.escape` for exact text), not just the exception type.
 - **Input checks** are `validate_…` functions in `loanschedule/internal/validators.py`. Each returns `None` if the value is valid, and otherwise raises `InvalidInputError` naming the argument, what's wrong, and the fix. They never convert or round a value. Yes/no questions are `is_…` functions instead, and transformations use verbs such as `round_money`.
-- **Internal code** lives in `loanschedule/internal/`. It may import `loanschedule.exceptions` but nothing else from the package (enforced by an architecture test).
+- **Internal code** lives in `loanschedule/internal/`. It may import `loanschedule.exceptions` and other internal modules, but nothing else from the package (enforced by an architecture test). When internal code must create a public record, the caller passes a function that makes it, as `build_schedule` does with `make_row`.
 
 ## Documentation layout
 

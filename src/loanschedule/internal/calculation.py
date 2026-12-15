@@ -1,54 +1,37 @@
-"""The calculation behind ``ScheduleBuilder.build_schedule()``: a fixed-rate annuity loan.
+"""The calculation behind ``build_schedule()``: a fixed-rate annuity loan.
 
-Each repayment period runs the same steps:
+The level repayment is solved once, at the start. Then each repayment period runs the same
+steps:
 
 1. Interest for the period: opening balance * yearly rate / repayments per year, rounded to
    the penny.
-2. Repayment: the level repayment, solved once at the start and rounded to the penny. The
-   last repayment is the opening balance plus interest instead, so the loan closes exactly.
+2. Repayment: the level repayment. The last repayment is the opening balance plus interest
+   instead, so the loan closes exactly.
 3. Split: principal repaid = repayment - interest.
-4. Check the row balances, and at the end check the final closing balance.
+4. Refuse the loan if rounding has overpaid it before the last repayment.
+5. Check the row adds up. After the last row, check the final closing balance.
 
-The results are returned as columns (one tuple per field) rather than as row objects.
+Internal code can't import the public row class, so the caller passes a ``make_row`` function
+that turns each row's values into a row.
 
 Internal module: see ``docs/guides/building-a-schedule.md`` for the user-facing rules.
 """
 
-from dataclasses import dataclass
+from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
+from typing import TypeVar
 
 from loanschedule.exceptions import CalculationError, InvalidInputError
-from loanschedule.internal.dates import add_months
 from loanschedule.internal.money import (
     DEFAULT_ROUNDING,
-    RATE_PLACES,
+    RATE_DECIMAL_PLACES,
+    ZERO,
     calculation_context,
     round_money,
 )
 
-ZERO: Decimal = Decimal("0.00")
-
-
-@dataclass(frozen=True, kw_only=True, slots=True)
-class ScheduleColumns:
-    """A calculated schedule stored as columns: one tuple per field, one entry per repayment.
-
-    Field names match ``ScheduledRepayment``. Money has exactly 2 decimal places and rates
-    exactly :data:`~loanschedule.internal.money.RATE_PLACES`.
-    """
-
-    repayment_number: tuple[int, ...]
-    accrual_start: tuple[date, ...]
-    due_date: tuple[date, ...]
-    accrual_days: tuple[int, ...]
-    opening_balance: tuple[Decimal, ...]
-    annual_rate: tuple[Decimal, ...]
-    amount: tuple[Decimal, ...]
-    interest_paid: tuple[Decimal, ...]
-    interest_capitalised: tuple[Decimal, ...]
-    principal_repaid: tuple[Decimal, ...]
-    closing_balance: tuple[Decimal, ...]
+Row = TypeVar("Row")
 
 
 def level_repayment(
@@ -160,15 +143,25 @@ def calculate_annuity_schedule(
     *,
     original_principal: Decimal,
     annual_rate: Decimal,
-    number_of_repayments: int,
     start_date: date,
+    due_dates: tuple[date, ...],
     repayments_per_year: int,
+    make_row: Callable[..., Row],
     rounding: str = DEFAULT_ROUNDING,
-) -> ScheduleColumns:
+) -> tuple[Row, ...]:
     """Calculate a fixed-rate annuity schedule from already-validated inputs.
 
-    ``original_principal`` is rounded to the penny first. The first repayment falls due one
-    repayment period after ``start_date``.
+    ``original_principal`` is rounded to the penny first. There is one repayment per due date.
+
+    Args:
+        original_principal: The amount borrowed.
+        annual_rate: The yearly rate, as a fraction.
+        start_date: When interest starts accruing for the first repayment.
+        due_dates: The due date of every repayment, in order.
+        repayments_per_year: Used to turn the yearly rate into a periodic one.
+        make_row: Called once per repayment with the row's values as keyword arguments, named
+            like ``Repayment``'s fields. Its results are returned in order.
+        rounding: The :mod:`decimal` rounding mode for money.
 
     Raises:
         InvalidInputError: If rounding the level repayment to the penny would repay the loan
@@ -178,16 +171,18 @@ def calculate_annuity_schedule(
         CalculationError: If a row or the final balance doesn't add up (a library bug).
 
     Example:
-        >>> columns = calculate_annuity_schedule(
+        >>> rows = calculate_annuity_schedule(
         ...     original_principal=Decimal("1200.00"), annual_rate=Decimal("0"),
-        ...     number_of_repayments=12, start_date=date(2027, 1, 1), repayments_per_year=12)
-        >>> columns.amount[0], columns.due_date[-1], columns.closing_balance[-1]
-        (Decimal('100.00'), datetime.date(2028, 1, 1), Decimal('0.00'))
+        ...     start_date=date(2027, 1, 1), due_dates=(date(2027, 2, 1), date(2027, 3, 1)),
+        ...     repayments_per_year=12, make_row=dict)
+        >>> [(row["amount"], row["closing_balance"]) for row in rows]
+        [(Decimal('600.00'), Decimal('600.00')), (Decimal('600.00'), Decimal('0.00'))]
     """
-    months_per_repayment = 12 // repayments_per_year
+    number_of_repayments = len(due_dates)
     principal = round_money(amount=original_principal, rounding=rounding)
     with calculation_context():
-        rate = annual_rate.quantize(Decimal(1).scaleb(-RATE_PLACES))
+        # Same value, shown with exactly RATE_DECIMAL_PLACES places in every row.
+        rate_in_rows = annual_rate.quantize(Decimal(1).scaleb(-RATE_DECIMAL_PLACES))
         periodic_rate = annual_rate / repayments_per_year
     repayment = level_repayment(
         principal=principal,
@@ -195,18 +190,9 @@ def calculate_annuity_schedule(
         number_of_repayments=number_of_repayments,
         rounding=rounding,
     )
-    numbers: list[int] = []
-    accrual_starts: list[date] = []
-    due_dates: list[date] = []
-    amounts: list[Decimal] = []
-    interests: list[Decimal] = []
-    principals_repaid: list[Decimal] = []
-    openings: list[Decimal] = []
-    closings: list[Decimal] = []
-    balance = principal
-    accrual_start = start_date
-    for number in range(1, number_of_repayments + 1):
-        due_date = add_months(start=start_date, months=number * months_per_repayment)
+    rows: list[Row] = []
+    balance, accrual_start = principal, start_date
+    for number, due_date in enumerate(due_dates, start=1):
         interest = periodic_interest(
             balance=balance,
             annual_rate=annual_rate,
@@ -219,9 +205,9 @@ def calculate_annuity_schedule(
             closing = balance - principal_repaid
         if closing < 0:
             raise InvalidInputError(
-                f"original_principal {original_principal!r} can't be repaid in "
+                f"A loan of {principal} at an annual rate of {annual_rate} can't be repaid in "
                 f"{number_of_repayments} equal repayments rounded to the penny: the repayment of "
-                f"{repayment} overpays the loan at repayment {number}, before the last one. "
+                f"{repayment} overpays it at repayment {number}, before the last one. "
                 "Use fewer repayments or a larger original_principal."
             )
         check_row_balances(
@@ -233,28 +219,21 @@ def calculate_annuity_schedule(
             principal_repaid=principal_repaid,
             closing_balance=closing,
         )
-        numbers.append(number)
-        accrual_starts.append(accrual_start)
-        due_dates.append(due_date)
-        openings.append(balance)
-        amounts.append(amount)
-        interests.append(interest)
-        principals_repaid.append(principal_repaid)
-        closings.append(closing)
+        rows.append(
+            make_row(
+                repayment_number=number,
+                accrual_start=accrual_start,
+                due_date=due_date,
+                accrual_days=(due_date - accrual_start).days,
+                opening_balance=balance,
+                annual_rate=rate_in_rows,
+                amount=amount,
+                interest_paid=interest,
+                interest_capitalised=ZERO,
+                principal_repaid=principal_repaid,
+                closing_balance=closing,
+            )
+        )
         balance, accrual_start = closing, due_date
     check_final_balance(final_balance=balance, expected_final_balance=ZERO)
-    return ScheduleColumns(
-        repayment_number=tuple(numbers),
-        accrual_start=tuple(accrual_starts),
-        due_date=tuple(due_dates),
-        accrual_days=tuple(
-            (due - begin).days for begin, due in zip(accrual_starts, due_dates, strict=True)
-        ),
-        opening_balance=tuple(openings),
-        annual_rate=(rate,) * number_of_repayments,
-        amount=tuple(amounts),
-        interest_paid=tuple(interests),
-        interest_capitalised=(ZERO,) * number_of_repayments,
-        principal_repaid=tuple(principals_repaid),
-        closing_balance=tuple(closings),
-    )
+    return tuple(rows)

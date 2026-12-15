@@ -14,7 +14,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 from loanschedule.exceptions import InvalidInputError
-from loanschedule.internal.money import RATE_PLACES, ROUNDING_MODES, calculation_context
+from loanschedule.internal.money import RATE_DECIMAL_PLACES, ROUNDING_MODES, calculation_context
 
 
 def validate_decimal(*, value: object, name: str) -> None:
@@ -103,16 +103,16 @@ def validate_rounding_mode(*, value: object, name: str) -> None:
     )
 
 
-def validate_positive(*, value: object, name: str) -> None:
-    """Check that ``value`` is a ``Decimal`` greater than zero.
+def validate_principal(*, value: object, name: str) -> None:
+    """Check that ``value`` is an amount borrowed: a ``Decimal`` greater than zero.
 
     Raises:
         InvalidInputError: If ``value`` isn't a finite ``Decimal`` (see :func:`validate_decimal`)
             or is zero or negative.
 
     Example:
-        >>> validate_positive(value=Decimal("200000.00"), name="original_principal")
-        >>> validate_positive(value=Decimal("0"), name="original_principal")
+        >>> validate_principal(value=Decimal("200000.00"), name="original_principal")
+        >>> validate_principal(value=Decimal("0"), name="original_principal")
         Traceback (most recent call last):
         ...
         loanschedule.exceptions.InvalidInputError: original_principal must be greater than 0, but received Decimal('0'). Use the amount borrowed, such as Decimal("200000.00").
@@ -134,7 +134,7 @@ def validate_rate(*, value: object, name: str) -> None:
 
     Raises:
         InvalidInputError: If ``value`` isn't a finite ``Decimal``, is negative, or has more
-            than :data:`~loanschedule.internal.money.RATE_PLACES` decimal places.
+            than :data:`~loanschedule.internal.money.RATE_DECIMAL_PLACES` decimal places.
 
     Example:
         >>> validate_rate(value=Decimal("0.045"), name="annual_rate")
@@ -152,23 +152,23 @@ def validate_rate(*, value: object, name: str) -> None:
         )
     exponent = value.normalize().as_tuple().exponent
     assert isinstance(exponent, int)
-    if -exponent > RATE_PLACES:
+    if -exponent > RATE_DECIMAL_PLACES:
         raise InvalidInputError(
-            f"{name} must have at most {RATE_PLACES} decimal places, but received {value!r}, "
-            f"which has {-exponent}. Round it first, for example with "
-            f'.quantize(Decimal("1E-{RATE_PLACES}")).'
+            f"{name} must have at most {RATE_DECIMAL_PLACES} decimal places, but received "
+            f"{value!r}, which has {-exponent}. Round it first, for example with "
+            f'.quantize(Decimal("1E-{RATE_DECIMAL_PLACES}")).'
         )
 
 
-def validate_positive_int(*, value: object, name: str) -> None:
-    """Check that ``value`` is a whole number (``int``) of 1 or more.
+def validate_number_of_repayments(*, value: object, name: str) -> None:
+    """Check that ``value`` is a number of repayments: a whole number (``int``) of 1 or more.
 
     Raises:
         InvalidInputError: If ``value`` isn't an ``int`` (``bool`` is refused too) or is below 1.
 
     Example:
-        >>> validate_positive_int(value=300, name="number_of_repayments")
-        >>> validate_positive_int(value=0, name="number_of_repayments")
+        >>> validate_number_of_repayments(value=300, name="number_of_repayments")
+        >>> validate_number_of_repayments(value=0, name="number_of_repayments")
         Traceback (most recent call last):
         ...
         loanschedule.exceptions.InvalidInputError: number_of_repayments must be 1 or more, but received 0. Use, for example, 300 for 25 years of monthly repayments.

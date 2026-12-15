@@ -25,7 +25,7 @@ def test_nothing_internal_is_exported() -> None:
 
 
 def test_internal_modules_only_depend_on_exceptions() -> None:
-    """Internal modules import nothing from the package except ``loanschedule.exceptions``.
+    """Internal modules import only other internal modules and ``loanschedule.exceptions``.
 
     Why: Keeps internal helpers at the bottom of the dependency graph, so public modules can use
     them without circular imports, and keeps helpers such as ``round_money`` free of

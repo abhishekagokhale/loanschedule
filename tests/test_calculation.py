@@ -10,11 +10,11 @@ import pytest
 
 from loanschedule import CalculationError
 from loanschedule.internal.calculation import (
-    ZERO,
     check_final_balance,
     check_row_balances,
     level_repayment,
 )
+from loanschedule.internal.money import ZERO
 
 
 @pytest.mark.parametrize(

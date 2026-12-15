@@ -7,13 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
-- `ScheduleBuilder`: describe a fixed-rate, monthly annuity loan and build its schedule with `build_schedule()`. Inputs are checked when the builder is created; `replace()` makes validated what-if copies; `repayments_per_year`, `term_years`, `due_dates` and `maturity_date` describe the loan before building.
-- `AmortizationSchedule` and `ScheduledRepayment`: the schedule as a read-only sequence of rows, with `total_interest`, `total_repaid` and a link back to its builder.
+- `Loan`: an immutable record of a fixed-rate, monthly annuity loan's inputs, checked when created. What-ifs use `dataclasses.replace`, which checks the copy the same way.
+- `build_schedule(loan)`, returning a `Schedule`: the loan and a tuple of `Repayment` records, one per repayment period.
+- Functions that describe a loan before building (`due_dates`, `maturity_date`, `term_years`) and summarise a schedule (`total_interest`, `total_repaid`).
 - `RepaymentFrequency`, with `MONTHLY`.
 - Due dates keep the start date's day of the month, moving to the last day of shorter months.
 - Each row and the final balance are checked, raising `CalculationError` if they don't add up.
+- `build_schedule` raises `InvalidInputError` when rounding the repayment to the penny would repay the loan before its last repayment, which can happen for small loans at high rates over long terms.
 - A known-answer test against a spreadsheet-calculated 25-year mortgage, and property tests that any loan reconciles and ends at 0.00.
-- Guide: building a schedule. Decision record 09.
+- Guide: building a schedule. Decision record 09: immutable records and functions as the public interface.
 - Exceptions in `loanschedule.exceptions`: `LoanScheduleError` and its subclasses `InvalidInputError` (also a `ValueError`) and `CalculationError`, exported from the package.
 - Internal money handling: `Decimal`-only amounts, GBP, rounding half up to the penny, and a fixed decimal context so global `decimal` settings never change results.
 - Internal input validators (`validate_decimal`, `validate_rounding_mode`) that reject floats, ints, strings, NaN, Infinity and unknown rounding modes with messages stating the value received and the fix.

@@ -1,6 +1,6 @@
 # Known answer: 25-year fixed-rate annuity repayment mortgage, monthly repayments.
 # Inputs: original_principal=200000.00, annual_rate=0.045, number_of_repayments=300, start_date=2027-01-01
-# Source: annuity_200k_4.5pct_300m.xlsx (Excel formulas, recalculated), independent of loanschedule's code.
+# Source: annuity_200k_4.5pct_300m.xlsx (PMT, EDATE and ROUND formulas, recalculated in LibreOffice), independent of loanschedule's code.
 # Rules: level repayment = ROUND(PMT(rate/12, 300, -principal), 2) = 1111.66.
 #        interest each month = ROUND(opening_balance * annual_rate / 12, 2), rounding half up.
 #        first due date is one month after start_date; due dates keep the start date's day of the month.
