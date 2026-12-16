@@ -11,7 +11,8 @@ from datetime import date
 from decimal import Decimal
 
 from loanschedule.internal.calculation import calculate_annuity_schedule
-from loanschedule.internal.money import ZERO, calculation_context
+from loanschedule.internal.money import ZERO_AMOUNT, calculation_context
+from loanschedule.internal.validators import validate_type
 from loanschedule.loan import Loan, due_dates
 
 
@@ -39,7 +40,7 @@ class Repayment:
 
     Example:
         >>> loan = Loan(
-        ...     original_principal=Decimal("200000.00"), annual_rate=Decimal("0.045"),
+        ...     original_principal=Decimal("200_000.00"), annual_rate=Decimal("0.045"),
         ...     number_of_repayments=300, start_date=date(2027, 1, 1),
         ... )
         >>> first = build_schedule(loan).repayments[0]
@@ -73,7 +74,7 @@ class Schedule:
 
     Example:
         >>> schedule = build_schedule(Loan(
-        ...     original_principal=Decimal("200000.00"), annual_rate=Decimal("0.045"),
+        ...     original_principal=Decimal("200_000.00"), annual_rate=Decimal("0.045"),
         ...     number_of_repayments=300, start_date=date(2027, 1, 1),
         ... ))
         >>> last = schedule.repayments[-1]
@@ -91,19 +92,27 @@ def build_schedule(loan: Loan) -> Schedule:
     The same loan always gives an equal schedule.
 
     Raises:
-        InvalidInputError: If rounding the level repayment to the penny would repay the loan
-            before the last repayment. Rounding up overpays by up to half a penny a month, and
-            interest compounds that, so this can happen for small loans at high rates over
-            long terms.
+        InvalidInputError: If ``loan`` isn't a :class:`~loanschedule.Loan`, or if rounding the
+            level repayment to the penny would repay the loan before the last repayment.
+            Rounding up overpays by up to half a penny a month, and interest compounds that, so
+            this can happen for small loans at high rates over long terms.
 
     Example:
         >>> schedule = build_schedule(Loan(
-        ...     original_principal=Decimal("200000.00"), annual_rate=Decimal("0.045"),
+        ...     original_principal=Decimal("200_000.00"), annual_rate=Decimal("0.045"),
         ...     number_of_repayments=300, start_date=date(2027, 1, 1),
         ... ))
         >>> schedule.repayments[0].amount, total_interest(schedule)
         (Decimal('1111.66'), Decimal('133500.69'))
     """
+    validate_type(
+        value=loan,
+        name="loan",
+        expected=Loan,
+        description="a Loan",
+        example="Loan(original_principal=..., annual_rate=..., number_of_repayments=..., "
+        "start_date=...)",
+    )
     repayments = calculate_annuity_schedule(
         original_principal=loan.original_principal,
         annual_rate=loan.annual_rate,
@@ -119,10 +128,12 @@ def build_schedule(loan: Loan) -> Schedule:
 def total_interest(schedule: Schedule) -> Decimal:
     """Return the sum of interest paid over the life of the loan."""
     with calculation_context():
-        return sum((repayment.interest_paid for repayment in schedule.repayments), start=ZERO)
+        return sum(
+            (repayment.interest_paid for repayment in schedule.repayments), start=ZERO_AMOUNT
+        )
 
 
 def total_repaid(schedule: Schedule) -> Decimal:
     """Return the sum of all repayments: principal plus interest."""
     with calculation_context():
-        return sum((repayment.amount for repayment in schedule.repayments), start=ZERO)
+        return sum((repayment.amount for repayment in schedule.repayments), start=ZERO_AMOUNT)

@@ -32,8 +32,8 @@ CURRENCY: Final = "GBP"
 PENNY: Final = Decimal("0.01")
 """The smallest unit of money: amounts are rounded to this."""
 
-ZERO: Final = Decimal("0.00")
-"""Zero, with the 2 decimal places money always has."""
+ZERO_AMOUNT: Final = Decimal("0.00")
+"""Zero pounds, with the 2 decimal places money always has: a nil balance, payment or total."""
 
 DEFAULT_ROUNDING: Final = ROUND_HALF_UP
 """Rounding rule for money: halves round away from zero (1.005 → 1.01, -1.005 → -1.01)."""
@@ -69,7 +69,7 @@ def calculation_context() -> AbstractContextManager[Context]:
         >>> import decimal
         >>> decimal.getcontext().prec = 3          # a caller's unusual global setting
         >>> with calculation_context():
-        ...     Decimal("200000") / Decimal("3")
+        ...     Decimal("200_000") / Decimal("3")
         Decimal('66666.66666666666666666666667')
         >>> decimal.getcontext().prec = 28         # restore the default
     """

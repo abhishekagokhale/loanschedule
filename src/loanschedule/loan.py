@@ -64,7 +64,7 @@ class Loan:
     Example:
         >>> import dataclasses
         >>> loan = Loan(
-        ...     original_principal=Decimal("200000.00"),
+        ...     original_principal=Decimal("200_000.00"),
         ...     annual_rate=Decimal("0.045"),
         ...     number_of_repayments=300,
         ...     start_date=date(2027, 1, 1),
@@ -122,7 +122,7 @@ def due_dates(loan: Loan) -> tuple[date, ...]:
 
     Example:
         >>> due_dates(Loan(
-        ...     original_principal=Decimal("1000.00"), annual_rate=Decimal("0.05"),
+        ...     original_principal=Decimal("1_000.00"), annual_rate=Decimal("0.05"),
         ...     number_of_repayments=3, start_date=date(2027, 12, 31),
         ... ))
         (datetime.date(2028, 1, 31), datetime.date(2028, 2, 29), datetime.date(2028, 3, 31))

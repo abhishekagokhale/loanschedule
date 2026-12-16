@@ -32,7 +32,7 @@ def validate_decimal(*, value: object, name: str) -> None:
             message names the argument, states the value received, and shows the fix.
 
     Example:
-        >>> validate_decimal(value=Decimal("250000.00"), name="original_principal")
+        >>> validate_decimal(value=Decimal("250_000.00"), name="original_principal")
         >>> validate_decimal(value=0.045, name="annual_rate")
         Traceback (most recent call last):
         ...
@@ -111,18 +111,18 @@ def validate_principal(*, value: object, name: str) -> None:
             or is zero or negative.
 
     Example:
-        >>> validate_principal(value=Decimal("200000.00"), name="original_principal")
+        >>> validate_principal(value=Decimal("200_000.00"), name="original_principal")
         >>> validate_principal(value=Decimal("0"), name="original_principal")
         Traceback (most recent call last):
         ...
-        loanschedule.exceptions.InvalidInputError: original_principal must be greater than 0, but received Decimal('0'). Use the amount borrowed, such as Decimal("200000.00").
+        loanschedule.exceptions.InvalidInputError: original_principal must be greater than 0, but received Decimal('0'). Use the amount borrowed, such as Decimal("200_000.00").
     """  # noqa: E501
     validate_decimal(value=value, name=name)
     assert isinstance(value, Decimal)
     if value <= 0:
         raise InvalidInputError(
             f"{name} must be greater than 0, but received {value!r}. "
-            'Use the amount borrowed, such as Decimal("200000.00").'
+            'Use the amount borrowed, such as Decimal("200_000.00").'
         )
 
 

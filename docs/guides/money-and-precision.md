@@ -8,7 +8,7 @@ How loanschedule handles amounts of money and interest rates, and what that mean
   ```python
   from decimal import Decimal
 
-  original_principal = Decimal("250000.00")
+  original_principal = Decimal("250_000.00")
   annual_rate = Decimal("0.0450")  # 4.5%, written as a fraction
   ```
 - **Floats are refused.** Binary floats can't represent most decimal amounts exactly: `0.1 + 0.2` is `0.30000000000000004`, and `2.675` is stored as `2.67499999…`. Over hundreds of repayments those errors become visible pennies.

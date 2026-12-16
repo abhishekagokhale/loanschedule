@@ -24,7 +24,7 @@ from loanschedule.internal.validators import validate_decimal, validate_rounding
             'most decimal amounts exactly. Use Decimal("0.045") instead.',
         ),
         (
-            250000,
+            250_000,
             "annual_rate must be a Decimal, but received 250000 (int). "
             'Use Decimal("250000") instead.',
         ),

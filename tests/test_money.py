@@ -14,8 +14,8 @@ from hypothesis import strategies as st
 from loanschedule.internal.money import PENNY, calculation_context, round_money
 
 any_amount = st.decimals(
-    min_value=Decimal("-1000000000000"),
-    max_value=Decimal("1000000000000"),
+    min_value=Decimal("-1_000_000_000_000"),
+    max_value=Decimal("1_000_000_000_000"),
     allow_nan=False,
     allow_infinity=False,
     places=6,
@@ -71,7 +71,7 @@ def test_round_money_ignores_global_decimal_settings() -> None:
 
     Why: Other code in the user's program can change ``decimal`` settings; schedules mustn't change.
     """
-    assert round_money(amount=Decimal("123456.785")) == Decimal("123456.79")
+    assert round_money(amount=Decimal("123_456.785")) == Decimal("123_456.79")
 
 
 @pytest.mark.usefixtures("hostile_global_context")

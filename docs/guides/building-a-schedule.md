@@ -7,7 +7,7 @@ Describe the loan with a `Loan`, then pass it to `build_schedule`.
 >>> from decimal import Decimal
 >>> from loanschedule import Loan, build_schedule, total_interest
 >>> loan = Loan(
-...     original_principal=Decimal("200000.00"),
+...     original_principal=Decimal("200_000.00"),
 ...     annual_rate=Decimal("0.045"),
 ...     number_of_repayments=300,
 ...     start_date=date(2027, 1, 1),

@@ -26,7 +26,7 @@ from loanschedule.exceptions import CalculationError, InvalidInputError
 from loanschedule.internal.money import (
     DEFAULT_ROUNDING,
     RATE_DECIMAL_PLACES,
-    ZERO,
+    ZERO_AMOUNT,
     calculation_context,
     round_money,
 )
@@ -47,19 +47,21 @@ def level_repayment(
     ``principal * r / (1 - (1 + r) ** -n)``, or ``principal / n`` when the rate is zero.
 
     Example:
-        >>> level_repayment(principal=Decimal("200000.00"), periodic_rate=Decimal("0.00375"),
+        >>> level_repayment(principal=Decimal("200_000.00"), periodic_rate=Decimal("0.00375"),
         ...                 number_of_repayments=300)
         Decimal('1111.66')
-        >>> level_repayment(principal=Decimal("1200.00"), periodic_rate=Decimal("0"),
+        >>> level_repayment(principal=Decimal("1_200.00"), periodic_rate=Decimal("0"),
         ...                 number_of_repayments=12)
         Decimal('100.00')
     """
     with calculation_context():
         if periodic_rate == 0:
-            exact = principal / number_of_repayments
+            unrounded_repayment = principal / number_of_repayments
         else:
-            exact = principal * periodic_rate / (1 - (1 + periodic_rate) ** -number_of_repayments)
-    return round_money(amount=exact, rounding=rounding)
+            unrounded_repayment = (
+                principal * periodic_rate / (1 - (1 + periodic_rate) ** -number_of_repayments)
+            )
+    return round_money(amount=unrounded_repayment, rounding=rounding)
 
 
 def periodic_interest(
@@ -72,13 +74,13 @@ def periodic_interest(
     """Return one period's interest: balance * yearly rate / repayments per year, to the penny.
 
     Example:
-        >>> periodic_interest(balance=Decimal("200000.00"), annual_rate=Decimal("0.045"),
+        >>> periodic_interest(balance=Decimal("200_000.00"), annual_rate=Decimal("0.045"),
         ...                   repayments_per_year=12)
         Decimal('750.00')
     """
     with calculation_context():
-        exact = balance * annual_rate / repayments_per_year
-    return round_money(amount=exact, rounding=rounding)
+        unrounded_interest = balance * annual_rate / repayments_per_year
+    return round_money(amount=unrounded_interest, rounding=rounding)
 
 
 def check_row_balances(
@@ -100,10 +102,10 @@ def check_row_balances(
         CalculationError: If either doesn't hold. This signals a bug in the library.
 
     Example:
-        >>> check_row_balances(repayment_number=1, opening_balance=Decimal("200000.00"),
-        ...                    amount=Decimal("1111.66"), interest_paid=Decimal("750.00"),
-        ...                    interest_capitalised=ZERO, principal_repaid=Decimal("361.66"),
-        ...                    closing_balance=Decimal("199638.34"))
+        >>> check_row_balances(repayment_number=1, opening_balance=Decimal("200_000.00"),
+        ...                    amount=Decimal("1_111.66"), interest_paid=Decimal("750.00"),
+        ...                    interest_capitalised=ZERO_AMOUNT, principal_repaid=Decimal("361.66"),
+        ...                    closing_balance=Decimal("199_638.34"))
     """
     with calculation_context():
         expected_amount = interest_paid + principal_repaid
@@ -130,7 +132,7 @@ def check_final_balance(*, final_balance: Decimal, expected_final_balance: Decim
         CalculationError: If the balances differ. This signals a bug in the library.
 
     Example:
-        >>> check_final_balance(final_balance=ZERO, expected_final_balance=ZERO)
+        >>> check_final_balance(final_balance=ZERO_AMOUNT, expected_final_balance=ZERO_AMOUNT)
     """
     if final_balance != expected_final_balance:
         raise CalculationError(
@@ -172,7 +174,7 @@ def calculate_annuity_schedule(
 
     Example:
         >>> rows = calculate_annuity_schedule(
-        ...     original_principal=Decimal("1200.00"), annual_rate=Decimal("0"),
+        ...     original_principal=Decimal("1_200.00"), annual_rate=Decimal("0"),
         ...     start_date=date(2027, 1, 1), due_dates=(date(2027, 2, 1), date(2027, 3, 1)),
         ...     repayments_per_year=12, make_row=dict)
         >>> [(row["amount"], row["closing_balance"]) for row in rows]
@@ -215,7 +217,7 @@ def calculate_annuity_schedule(
             opening_balance=balance,
             amount=amount,
             interest_paid=interest,
-            interest_capitalised=ZERO,
+            interest_capitalised=ZERO_AMOUNT,
             principal_repaid=principal_repaid,
             closing_balance=closing,
         )
@@ -229,11 +231,11 @@ def calculate_annuity_schedule(
                 annual_rate=rate_in_rows,
                 amount=amount,
                 interest_paid=interest,
-                interest_capitalised=ZERO,
+                interest_capitalised=ZERO_AMOUNT,
                 principal_repaid=principal_repaid,
                 closing_balance=closing,
             )
         )
         balance, accrual_start = closing, due_date
-    check_final_balance(final_balance=balance, expected_final_balance=ZERO)
+    check_final_balance(final_balance=balance, expected_final_balance=ZERO_AMOUNT)
     return tuple(rows)

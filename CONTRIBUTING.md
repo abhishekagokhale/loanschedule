@@ -108,11 +108,11 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
 
 ## Code conventions
 
-- **Keyword-only arguments everywhere.** Every public function, method and constructor uses `*` so arguments must be named.
+- **Keyword-only arguments.** Records and every function with more than one argument use `*` (or `kw_only=True`), so arguments must be named. Functions that take a single record take it by position, such as `build_schedule(loan)`.
 - **Records and functions** (see [decision record 09](docs/design_decisions/09-records-and-functions.md)). Data lives in frozen dataclasses: `@dataclass(frozen=True, kw_only=True, slots=True)`. Behaviour lives in plain functions that take a record and return a new value, such as `build_schedule(loan)`, rather than in methods. Plug-in points take plain functions.
-- **Explicit protocol inheritance.** A custom component names the protocol it implements, for example `class MyRate(InterestRatePath):`.
 - **No underscore on standalone functions.** Module-level and nested helper functions have plain names. Underscore-prefixed private methods inside classes are fine. Internal code lives in `loanschedule/internal/` instead.
 - **Money is `Decimal`, never `float`.**
+- **Large numbers use underscores as thousands separators** in code, docstrings and tests: `Decimal("200_000.00")`, `200_000.0`. Python accepts them in number literals and in `Decimal("…")` text. Two places can't show them: Python's own output (`repr` prints `Decimal('200000.00')`), and messages that repeat a value back to the user exactly as they gave it.
 - **Spelling:** US spelling in code (`amortization`), UK spelling in prose and docs (`amortisation`).
 - **Keep the test suite lean, but readable as a reference.** Doctests count as tests, so don't repeat a docstring example in a standalone unit test. Parametrised tests are welcome: their table of inputs and expected results shows how the code behaves at a glance, so list the cases a reader would want to see. Don't test Python's own features or the values of constants. Use property tests (Hypothesis) and architecture tests for broad rules. Property tests live in the same test file as the example tests for the module they cover, e.g. rounding properties in `tests/test_money.py`.
 - **Every test has a docstring** saying what it checks, in one plain sentence (the scenario), followed where useful by `Why:` and what would go wrong if it weren't tested. Ruff enforces that the docstring exists; reviewers check it's clear. For example:
@@ -123,7 +123,9 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
       Why: Other code in the user's program can change ``decimal`` settings; schedules mustn't change.
       """
   ```
-- **Fixtures** describe the scenario they represent, the expected outcome and the source of any figures.
+- **Fixtures** describe the scenario they represent, the expected outcome and the source of any figures. Test data used by more than one test module lives in fixtures in `tests/conftest.py`, such as `mortgage_with`, which builds the known-answer loan with any inputs changed.
+- **End-to-end tests** compare whole schedules with known answers, in `tests/test_end_to_end_integration.py`, with one test per known-answer file.
+- **Ad-hoc `print()` calls show while tests run,** in the terminal and in PyCharm, because pytest is configured with `--capture=tee-sys`. Remove them before committing.
 - **Docstrings** use the Google style, with an `Example:` section. Examples are run as tests (`--doctest-modules`), so they must be correct.
 - **Error messages** state what was expected, **the value actually received**, and how to fix it, e.g. `annual_rate must be a Decimal, but received 0.045 (float). … Use Decimal("0.045") instead.` Every test of an error checks the message with `pytest.raises(SomeError, match=…)` (use `re.escape` for exact text), not just the exception type.
 - **Input checks** are `validate_…` functions in `loanschedule/internal/validators.py`. Each returns `None` if the value is valid, and otherwise raises `InvalidInputError` naming the argument, what's wrong, and the fix. They never convert or round a value. Yes/no questions are `is_…` functions instead, and transformations use verbs such as `round_money`.
