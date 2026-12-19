@@ -15,3 +15,4 @@ To add one, copy [`template.md`](template.md) to the next number and fill it in.
 | [07](07-decimal-money-gbp-half-up.md) | Decimal money, GBP only, rounded half up to the penny |
 | [08](08-exception-hierarchy.md) | One base exception with specific subclasses |
 | [09](09-records-and-functions.md) | Immutable records and functions as the public interface |
+| [10](10-column-oriented-schema.md) | A column-oriented layout with a fixed schema for DataFrames |

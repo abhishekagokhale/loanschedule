@@ -124,6 +124,7 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
       """
   ```
 - **Fixtures** describe the scenario they represent, the expected outcome and the source of any figures. Test data used by more than one test module lives in fixtures in `tests/conftest.py`, such as `mortgage_with`, which builds the known-answer loan with any inputs changed.
+- **Examples** in `examples/` all run in CI (`tests/test_examples.py`). The README Quickstart is copied from `examples/01_quickstart.py`, and a test fails if the two differ, so update both together.
 - **End-to-end tests** compare whole schedules with known answers, in `tests/test_end_to_end_integration.py`, with one test per known-answer file.
 - **Ad-hoc `print()` calls show while tests run,** in the terminal and in PyCharm, because pytest is configured with `--capture=tee-sys`. Remove them before committing.
 - **Docstrings** use the Google style, with an `Example:` section. Examples are run as tests (`--doctest-modules`), so they must be correct.
