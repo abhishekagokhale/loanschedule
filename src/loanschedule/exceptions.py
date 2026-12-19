@@ -37,16 +37,16 @@ class LoanScheduleError(Exception):
     """
 
 
-class InvalidInputError(LoanScheduleError, ValueError):
+class InvalidInputError(LoanScheduleError):
     """An input value is invalid: wrong type, out of range, or not a valid amount.
 
-    Raised before any calculation starts. The message names the argument, the value received,
-    and the fix. It is also a :class:`ValueError`, so existing ``except ValueError`` handlers
-    still work.
+    Raised when a ``Loan`` is created with an invalid input, or, rarely, by ``build_schedule`` when
+    a valid loan can't be repaid as requested. The message names the problem, the value received,
+    and the fix.
 
     Example:
         >>> error = InvalidInputError("annual_rate must be a Decimal, but received 0.045 (float).")
-        >>> isinstance(error, ValueError)
+        >>> isinstance(error, LoanScheduleError)
         True
     """
 

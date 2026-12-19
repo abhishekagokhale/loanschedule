@@ -19,10 +19,9 @@ What loanschedule's exceptions mean and what to do about each. They are defined 
 
 | Exception | Raised when | What to do |
 |---|---|---|
-| `InvalidInputError` | An input is the wrong type, out of range, or not a valid amount. Raised before any calculation. | Read the message: it names the argument and shows the fix, e.g. `Use Decimal("0.045") instead.` |
+| `InvalidInputError` | An input is the wrong type, out of range, or not a valid amount. Raised when the `Loan` is created. Also raised, rarely, by `build_schedule` when rounding the repayment to the penny would repay the loan early (see [Building a schedule](building-a-schedule.md)). | Read the message: it names the argument and shows the fix, e.g. `Use Decimal("0.045") instead.` |
 | `CalculationError` | One of the library's own consistency checks failed, e.g. a row doesn't balance, or the closing balance of the last repayment isn't what the loan's terms require. | This points to a bug in loanschedule, not your inputs. Please [open an issue](https://github.com/abhishekagokhale/loanschedule/issues) with the inputs used. |
 
-- **`InvalidInputError` is also a `ValueError`,** so existing `except ValueError` handlers keep working.
 
 ## What every message tells you
 

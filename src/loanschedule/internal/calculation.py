@@ -1,0 +1,241 @@
+"""The calculation behind ``build_schedule()``: a fixed-rate annuity loan.
+
+The equal repayment is solved once, at the start. Then each repayment period runs the same
+steps:
+
+1. Interest for the period: opening balance * yearly rate / repayments per year, rounded to
+   the penny.
+2. Repayment: the equal repayment. The last repayment is the opening balance plus interest
+   instead, so the loan closes exactly.
+3. Split: principal repaid = repayment - interest.
+4. Refuse the loan if rounding has overpaid it before the last repayment.
+5. Check the row adds up. After the last row, check the final closing balance.
+
+Internal code can't import the public row class, so the caller passes a ``make_row`` function
+that turns each row's values into a row.
+
+Internal module: see ``docs/guides/building-a-schedule.md`` for the user-facing rules.
+"""
+
+from collections.abc import Callable
+from datetime import date
+from decimal import Decimal
+from typing import TypeVar
+
+from loanschedule.exceptions import CalculationError, InvalidInputError
+from loanschedule.internal.money import (
+    DEFAULT_ROUNDING,
+    RATE_DECIMAL_PLACES,
+    ZERO_AMOUNT,
+    calculation_context,
+    round_money,
+)
+
+Row = TypeVar("Row")
+
+
+def equal_repayment(
+    *,
+    principal: Decimal,
+    periodic_rate: Decimal,
+    number_of_repayments: int,
+    rounding: str = DEFAULT_ROUNDING,
+) -> Decimal:
+    """Return the equal repayment that clears ``principal`` over ``number_of_repayments``.
+
+    The annuity formula, the same as Excel's ``PMT``, rounded to the penny:
+    ``principal * r / (1 - (1 + r) ** -n)``, or ``principal / n`` when the rate is zero.
+
+    Example:
+        >>> equal_repayment(principal=Decimal("200_000.00"), periodic_rate=Decimal("0.00375"),
+        ...                 number_of_repayments=300)
+        Decimal('1111.66')
+        >>> equal_repayment(principal=Decimal("1_200.00"), periodic_rate=Decimal("0"),
+        ...                 number_of_repayments=12)
+        Decimal('100.00')
+    """
+    with calculation_context():
+        if periodic_rate == 0:
+            unrounded_repayment = principal / number_of_repayments
+        else:
+            unrounded_repayment = (
+                principal * periodic_rate / (1 - (1 + periodic_rate) ** -number_of_repayments)
+            )
+    return round_money(amount=unrounded_repayment, rounding=rounding)
+
+
+def periodic_interest(
+    *,
+    balance: Decimal,
+    annual_rate: Decimal,
+    repayments_per_year: int,
+    rounding: str = DEFAULT_ROUNDING,
+) -> Decimal:
+    """Return one period's interest: balance * yearly rate / repayments per year, to the penny.
+
+    Example:
+        >>> periodic_interest(balance=Decimal("200_000.00"), annual_rate=Decimal("0.045"),
+        ...                   repayments_per_year=12)
+        Decimal('750.00')
+    """
+    with calculation_context():
+        unrounded_interest = balance * annual_rate / repayments_per_year
+    return round_money(amount=unrounded_interest, rounding=rounding)
+
+
+def check_repayment_adds_up(
+    *,
+    repayment_number: int,
+    opening_balance: Decimal,
+    amount: Decimal,
+    interest_paid: Decimal,
+    interest_capitalised: Decimal,
+    principal_repaid: Decimal,
+    closing_balance: Decimal,
+) -> None:
+    """Check that one repayment's figures add up.
+
+    The repayment must equal interest paid plus principal repaid, and the closing balance must
+    equal the opening balance plus capitalised interest minus principal repaid.
+
+    Raises:
+        CalculationError: If either doesn't hold. This signals a bug in the library.
+
+    Example:
+        >>> check_repayment_adds_up(repayment_number=1, opening_balance=Decimal("200_000.00"),
+        ...                    amount=Decimal("1_111.66"), interest_paid=Decimal("750.00"),
+        ...                    interest_capitalised=ZERO_AMOUNT, principal_repaid=Decimal("361.66"),
+        ...                    closing_balance=Decimal("199_638.34"))
+    """
+    with calculation_context():
+        expected_amount = interest_paid + principal_repaid
+        expected_closing = opening_balance + interest_capitalised - principal_repaid
+    if amount != expected_amount:
+        raise CalculationError(
+            f"Repayment {repayment_number} doesn't add up: expected a repayment of "
+            f"{expected_amount} (interest plus principal), but calculated {amount}."
+        )
+    if closing_balance != expected_closing:
+        raise CalculationError(
+            f"Repayment {repayment_number} doesn't balance: expected a closing balance of "
+            f"{expected_closing}, but calculated {closing_balance}."
+        )
+
+
+def check_final_balance(*, final_balance: Decimal, expected_final_balance: Decimal) -> None:
+    """Check that the schedule ends at the balance the loan type expects.
+
+    For a fully repaid loan that is ``0.00``. The expected value is an input, so loans that end
+    with a balance outstanding can use the same check.
+
+    Raises:
+        CalculationError: If the balances differ. This signals a bug in the library.
+
+    Example:
+        >>> check_final_balance(final_balance=ZERO_AMOUNT, expected_final_balance=ZERO_AMOUNT)
+    """
+    if final_balance != expected_final_balance:
+        raise CalculationError(
+            f"The schedule doesn't end at the expected balance: expected {expected_final_balance}, "
+            f"but the last closing balance is {final_balance}."
+        )
+
+
+def calculate_annuity_schedule(
+    *,
+    original_principal: Decimal,
+    annual_rate: Decimal,
+    start_date: date,
+    due_dates: tuple[date, ...],
+    repayments_per_year: int,
+    make_row: Callable[..., Row],
+    rounding: str = DEFAULT_ROUNDING,
+) -> tuple[Row, ...]:
+    """Calculate a fixed-rate annuity schedule from already-validated inputs.
+
+    ``original_principal`` is rounded to the penny first. There is one repayment per due date.
+
+    Args:
+        original_principal: The amount borrowed.
+        annual_rate: The yearly rate, as a fraction.
+        start_date: When interest starts accruing for the first repayment.
+        due_dates: The due date of every repayment, in order.
+        repayments_per_year: Used to turn the yearly rate into a periodic one.
+        make_row: Called once per repayment with the row's values as keyword arguments, named
+            like ``Repayment``'s fields. Its results are returned in order.
+        rounding: The :mod:`decimal` rounding mode for money.
+
+    Raises:
+        InvalidInputError: If rounding the equal repayment to the penny would repay the loan
+            before the last repayment. Rounding up overpays by up to half a penny a month, and
+            interest compounds that, so this can happen for small loans at high rates over
+            long terms.
+        CalculationError: If a row or the final balance doesn't add up (a library bug).
+
+    Example:
+        >>> rows = calculate_annuity_schedule(
+        ...     original_principal=Decimal("1_200.00"), annual_rate=Decimal("0"),
+        ...     start_date=date(2027, 1, 1), due_dates=(date(2027, 2, 1), date(2027, 3, 1)),
+        ...     repayments_per_year=12, make_row=dict)
+        >>> [(row["amount"], row["closing_balance"]) for row in rows]
+        [(Decimal('600.00'), Decimal('600.00')), (Decimal('600.00'), Decimal('0.00'))]
+    """
+    number_of_repayments = len(due_dates)
+    principal = round_money(amount=original_principal, rounding=rounding)
+    with calculation_context():
+        # Same value, shown with exactly RATE_DECIMAL_PLACES places in every row.
+        rate_in_rows = annual_rate.quantize(Decimal(1).scaleb(-RATE_DECIMAL_PLACES))
+        periodic_rate = annual_rate / repayments_per_year
+    repayment = equal_repayment(
+        principal=principal,
+        periodic_rate=periodic_rate,
+        number_of_repayments=number_of_repayments,
+        rounding=rounding,
+    )
+    rows: list[Row] = []
+    balance, accrual_start = principal, start_date
+    for number, due_date in enumerate(due_dates, start=1):
+        interest = periodic_interest(
+            balance=balance,
+            annual_rate=annual_rate,
+            repayments_per_year=repayments_per_year,
+            rounding=rounding,
+        )
+        with calculation_context():
+            amount = balance + interest if number == number_of_repayments else repayment
+            principal_repaid = amount - interest
+            closing = balance - principal_repaid
+        if closing < 0:
+            raise InvalidInputError(
+                f"A loan of {principal} at an annual rate of {annual_rate} can't be repaid in "
+                f"{number_of_repayments} equal repayments rounded to the penny: the repayment of "
+                f"{repayment} overpays it at repayment {number}, before the last one. "
+                "Use fewer repayments or a larger original_principal."
+            )
+        check_repayment_adds_up(
+            repayment_number=number,
+            opening_balance=balance,
+            amount=amount,
+            interest_paid=interest,
+            interest_capitalised=ZERO_AMOUNT,
+            principal_repaid=principal_repaid,
+            closing_balance=closing,
+        )
+        rows.append(
+            make_row(
+                repayment_number=number,
+                accrual_start=accrual_start,
+                due_date=due_date,
+                accrual_days=(due_date - accrual_start).days,
+                opening_balance=balance,
+                annual_rate=rate_in_rows,
+                amount=amount,
+                interest_paid=interest,
+                interest_capitalised=ZERO_AMOUNT,
+                principal_repaid=principal_repaid,
+                closing_balance=closing,
+            )
+        )
+        balance, accrual_start = closing, due_date
+    check_final_balance(final_balance=balance, expected_final_balance=ZERO_AMOUNT)
+    return tuple(rows)

@@ -8,19 +8,14 @@ from loanschedule import CalculationError, InvalidInputError, LoanScheduleError
 ALL_ERRORS = [InvalidInputError, CalculationError]
 
 
-@pytest.mark.parametrize(
-    ("error_class", "is_value_error"),
-    [(InvalidInputError, True), (CalculationError, False)],
-)
-def test_exception_hierarchy(error_class: type[LoanScheduleError], is_value_error: bool) -> None:
-    """Each exception is a ``LoanScheduleError``; only ``InvalidInputError`` is also a ValueError.
+@pytest.mark.parametrize("error_class", ALL_ERRORS)
+def test_exception_hierarchy(error_class: type[LoanScheduleError]) -> None:
+    """Each exception has exactly one parent, ``LoanScheduleError``.
 
-    Why: Users catch all library errors with ``except LoanScheduleError``, and existing
-    ``except ValueError`` handlers must catch bad inputs but not calculation failures,
-    which have a different cause and fix.
+    Why: Users catch every library error with ``except LoanScheduleError``, and each error is
+    distinct from Python's built-in exceptions, so it can't be mistaken for a bug elsewhere.
     """
-    assert issubclass(error_class, LoanScheduleError)
-    assert issubclass(error_class, ValueError) is is_value_error
+    assert error_class.__bases__ == (LoanScheduleError,)
 
 
 @pytest.mark.parametrize("error_class", [LoanScheduleError, *ALL_ERRORS])

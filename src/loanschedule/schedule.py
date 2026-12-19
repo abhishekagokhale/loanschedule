@@ -1,0 +1,139 @@
+"""Build a loan's repayment schedule, and summarise it.
+
+:func:`build_schedule` turns a :class:`~loanschedule.Loan` into a :class:`Schedule`: the loan
+plus a tuple of :class:`Repayment` records. The totals are functions of a schedule.
+
+See ``docs/guides/building-a-schedule.md`` for a walk-through.
+"""
+
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+
+from loanschedule.internal.calculation import calculate_annuity_schedule
+from loanschedule.internal.money import ZERO_AMOUNT, calculation_context
+from loanschedule.internal.validators import validate_type
+from loanschedule.loan import Loan, due_dates
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Repayment:
+    """One repayment period of a schedule: the repayment, its interest and the balances.
+
+    Created by :func:`build_schedule`. Money has exactly 2 decimal places and ``annual_rate``
+    exactly 10.
+
+    Attributes:
+        repayment_number: 1 for the first repayment, counting up.
+        accrual_start: The date interest starts accruing for this repayment (the start date,
+            then the previous due date).
+        due_date: The date the repayment falls due.
+        accrual_days: Days from ``accrual_start`` to ``due_date``.
+        opening_balance: The balance before this repayment.
+        annual_rate: The yearly interest rate applied, as a fraction (0.045 is 4.5%).
+        amount: The repayment: interest paid plus principal repaid.
+        interest_paid: The interest for the period, paid in this repayment.
+        interest_capitalised: Interest added to the balance instead of paid (0.00 for an
+            annuity loan).
+        principal_repaid: The part of the repayment that reduces the balance.
+        closing_balance: The balance after this repayment.
+
+    Example:
+        >>> loan = Loan(
+        ...     original_principal=Decimal("200_000.00"), annual_rate=Decimal("0.045"),
+        ...     number_of_repayments=300, start_date=date(2027, 1, 1),
+        ... )
+        >>> first = build_schedule(loan).repayments[0]
+        >>> first.amount, first.interest_paid, first.principal_repaid, first.closing_balance
+        (Decimal('1111.66'), Decimal('750.00'), Decimal('361.66'), Decimal('199638.34'))
+    """
+
+    repayment_number: int
+    accrual_start: date
+    due_date: date
+    accrual_days: int
+    opening_balance: Decimal
+    annual_rate: Decimal
+    amount: Decimal
+    interest_paid: Decimal
+    interest_capitalised: Decimal
+    principal_repaid: Decimal
+    closing_balance: Decimal
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class Schedule:
+    """A calculated repayment schedule: the loan it was built from, and one row per repayment.
+
+    Created by :func:`build_schedule`. ``repayments`` is an ordinary tuple, so ``len()``, indexing,
+    slicing and iteration all work. It's left out of the ``repr`` to keep it short.
+
+    Attributes:
+        loan: The loan this schedule was built from, for traceability and what-ifs.
+        repayments: Every repayment, in order.
+
+    Example:
+        >>> schedule = build_schedule(Loan(
+        ...     original_principal=Decimal("200_000.00"), annual_rate=Decimal("0.045"),
+        ...     number_of_repayments=300, start_date=date(2027, 1, 1),
+        ... ))
+        >>> last = schedule.repayments[-1]
+        >>> len(schedule.repayments), last.amount, last.closing_balance
+        (300, Decimal('1114.35'), Decimal('0.00'))
+    """
+
+    loan: Loan
+    repayments: tuple[Repayment, ...] = field(repr=False)
+
+
+def build_schedule(loan: Loan) -> Schedule:
+    """Calculate the repayment schedule for ``loan``.
+
+    The same loan always gives an equal schedule.
+
+    Raises:
+        InvalidInputError: If ``loan`` isn't a :class:`~loanschedule.Loan`, or if rounding the
+            equal repayment to the penny would repay the loan before the last repayment.
+            Rounding up overpays by up to half a penny a month, and interest compounds that, so
+            this can happen for small loans at high rates over long terms.
+
+    Example:
+        >>> schedule = build_schedule(Loan(
+        ...     original_principal=Decimal("200_000.00"), annual_rate=Decimal("0.045"),
+        ...     number_of_repayments=300, start_date=date(2027, 1, 1),
+        ... ))
+        >>> schedule.repayments[0].amount, total_interest(schedule)
+        (Decimal('1111.66'), Decimal('133500.69'))
+    """
+    validate_type(
+        value=loan,
+        name="loan",
+        expected=Loan,
+        description="a Loan",
+        example="Loan(original_principal=..., annual_rate=..., number_of_repayments=..., "
+        "start_date=...)",
+    )
+    repayments = calculate_annuity_schedule(
+        original_principal=loan.original_principal,
+        annual_rate=loan.annual_rate,
+        start_date=loan.start_date,
+        due_dates=due_dates(loan),
+        repayments_per_year=loan.repayment_frequency.per_year,
+        make_row=Repayment,
+        rounding=loan.rounding_mode,
+    )
+    return Schedule(loan=loan, repayments=repayments)
+
+
+def total_interest(schedule: Schedule) -> Decimal:
+    """Return the sum of interest paid over the life of the loan."""
+    with calculation_context():
+        return sum(
+            (repayment.interest_paid for repayment in schedule.repayments), start=ZERO_AMOUNT
+        )
+
+
+def total_repaid(schedule: Schedule) -> Decimal:
+    """Return the sum of all repayments: principal plus interest."""
+    with calculation_context():
+        return sum((repayment.amount for repayment in schedule.repayments), start=ZERO_AMOUNT)

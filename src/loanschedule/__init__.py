@@ -10,11 +10,35 @@ from loanschedule.exceptions import (
     InvalidInputError,
     LoanScheduleError,
 )
+from loanschedule.loan import (
+    Loan,
+    RepaymentFrequency,
+    due_dates,
+    maturity_date,
+    term_years,
+)
+from loanschedule.schedule import (
+    Repayment,
+    Schedule,
+    build_schedule,
+    total_interest,
+    total_repaid,
+)
 
 __version__ = "0.1.0"
 
 __all__ = [
     "CalculationError",
     "InvalidInputError",
+    "Loan",
     "LoanScheduleError",
+    "Repayment",
+    "RepaymentFrequency",
+    "Schedule",
+    "build_schedule",
+    "due_dates",
+    "maturity_date",
+    "term_years",
+    "total_interest",
+    "total_repaid",
 ]
