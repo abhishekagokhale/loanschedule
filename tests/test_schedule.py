@@ -1,4 +1,4 @@
-"""Tests for building schedules with ``build_schedule`` and summarising them.
+"""Tests for building schedules with ``build_schedule``, summarising them, and their columns.
 
 The whole-schedule comparison with the known answer is in ``tests/test_end_to_end_integration.py``.
 Input checks and due dates are tested in ``tests/test_loan.py``.
@@ -19,6 +19,7 @@ from loanschedule import (
     InvalidInputError,
     Loan,
     build_schedule,
+    to_columns,
     total_interest,
     total_repaid,
 )
@@ -31,31 +32,6 @@ MakeMortgage = Callable[..., Loan]
 def exactly(message: str) -> str:
     """Return a ``pytest.raises`` pattern that matches ``message`` exactly and nothing else."""
     return f"^{re.escape(message)}$"
-
-
-NOT_A_LOAN = (
-    "loan must be a Loan, but received {received}. Use, for example, Loan(original_principal=..., "
-    "annual_rate=..., number_of_repayments=..., start_date=...)."
-)
-
-
-@pytest.mark.parametrize(
-    ("value", "received"),
-    [
-        (None, "None (NoneType)"),
-        ("LOAN-001", "'LOAN-001' (str)"),
-        (200_000, "200000 (int)"),
-        (200_000.0, "200000.0 (float)"),
-    ],
-)
-def test_build_schedule_refuses_anything_but_a_loan(value: object, received: str) -> None:
-    """Passing ``None``, text or a number instead of a ``Loan`` raises ``InvalidInputError``.
-
-    Why: Without the check, the mistake would surface as a confusing ``AttributeError`` from
-    inside the library. The message says what was received and how to make a ``Loan``.
-    """
-    with pytest.raises(InvalidInputError, match=exactly(NOT_A_LOAN.format(received=received))):
-        build_schedule(cast(Any, value))
 
 
 @pytest.mark.parametrize(
@@ -209,6 +185,90 @@ def test_loans_schedules_and_repayments_are_immutable(
         setattr(records[record], attribute, None)
 
 
+COLUMN_SCHEMA = [
+    "loan_id",
+    "scenario_label",
+    "repayment_number",
+    "accrual_start",
+    "due_date",
+    "accrual_days",
+    "opening_balance",
+    "annual_rate",
+    "amount",
+    "interest_paid",
+    "interest_capitalised",
+    "principal_repaid",
+    "closing_balance",
+    "original_principal",
+    "currency",
+]
+"""The documented column order of ``to_columns``."""
+
+MONEY_COLUMNS = [
+    "opening_balance",
+    "amount",
+    "interest_paid",
+    "interest_capitalised",
+    "principal_repaid",
+    "closing_balance",
+    "original_principal",
+]
+
+
+def test_to_columns_follows_the_documented_schema(mortgage_with: MakeMortgage) -> None:
+    """The columns are exactly the documented 15, in order, each one value per repayment.
+
+    Why: The column names and order are a contract: users' DataFrame code and the planned
+    exports rely on them, so any change must be deliberate.
+    """
+    schedule = build_schedule(mortgage_with(loan_id="LOAN-001"))
+    columns = to_columns(schedule)
+    assert list(columns) == COLUMN_SCHEMA
+    assert {len(values) for values in columns.values()} == {300}
+
+
+def test_to_columns_gives_each_column_one_type_and_one_scale(mortgage_with: MakeMortgage) -> None:
+    """Each column holds one Python type; money has 2 decimal places and the rate exactly 10.
+
+    Why: DataFrame libraries read a column as one type with one fixed scale, so a stray 1 or
+    3 decimal places, or a mixed type, would change the column's type or lose precision.
+    """
+    columns = to_columns(build_schedule(mortgage_with(loan_id="LOAN-001")))
+    assert {name: {type(value) for value in values} for name, values in columns.items()} == {
+        "loan_id": {str},
+        "scenario_label": {str},
+        "repayment_number": {int},
+        "accrual_start": {date},
+        "due_date": {date},
+        "accrual_days": {int},
+        "annual_rate": {Decimal},
+        **{name: {Decimal} for name in MONEY_COLUMNS},
+        "currency": {str},
+    }
+    for name in MONEY_COLUMNS:
+        assert {cast(Decimal, value).as_tuple().exponent for value in columns[name]} == {-2}
+    assert {cast(Decimal, value).as_tuple().exponent for value in columns["annual_rate"]} == {-10}
+
+
+def test_to_columns_matches_the_repayments_and_repeats_the_loan(
+    mortgage_with: MakeMortgage,
+) -> None:
+    """Each repayment column equals that field of every repayment; loan columns repeat the loan.
+
+    Why: The columns must be the same figures as the schedule, rearranged, and every row must
+    say which loan it belongs to once several schedules share a table.
+    """
+    loan = mortgage_with(loan_id="LOAN-001", scenario_label="rates +2%")
+    schedule = build_schedule(loan)
+    columns = to_columns(schedule)
+    for name in COLUMN_SCHEMA[2:13]:
+        assert columns[name] == [getattr(repayment, name) for repayment in schedule.repayments]
+    assert set(columns["loan_id"]) == {"LOAN-001"}
+    assert set(columns["scenario_label"]) == {"rates +2%"}
+    assert set(columns["original_principal"]) == {Decimal("200_000.00")}
+    assert set(columns["currency"]) == {"GBP"}
+
+
 any_loan_inputs = st.fixed_dictionaries(
     {
         "original_principal": st.decimals(
@@ -230,7 +290,8 @@ def test_any_loan_reconciles_every_repayment_and_ends_at_zero(
 ) -> None:
     """Any valid loan's repayments add up, chain together, and end at 0.00.
 
-    The totals must also match the principal. The only other allowed outcome is the explained
+    The totals must also match the principal, and its columns must line up with 2 decimal places
+    for money. The only other allowed outcome is the explained
     overpaying error (see the table above).
 
     Why: The known answer covers one loan; this covers the rules for every loan, including
@@ -253,3 +314,6 @@ def test_any_loan_reconciles_every_repayment_and_ends_at_zero(
         previous_closing = repayment.closing_balance
     assert schedule.repayments[-1].closing_balance == Decimal("0.00")
     assert total_repaid(schedule) - total_interest(schedule) == loan.original_principal
+    columns = to_columns(schedule)
+    assert {len(values) for values in columns.values()} == {len(schedule.repayments)}
+    assert {cast(Decimal, value).as_tuple().exponent for value in columns["amount"]} == {-2}

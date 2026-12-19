@@ -21,6 +21,7 @@ from loanschedule.schedule import (
     Repayment,
     Schedule,
     build_schedule,
+    to_columns,
     total_interest,
     total_repaid,
 )
@@ -39,6 +40,7 @@ __all__ = [
     "due_dates",
     "maturity_date",
     "term_years",
+    "to_columns",
     "total_interest",
     "total_repaid",
 ]

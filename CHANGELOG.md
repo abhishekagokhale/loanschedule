@@ -8,14 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - `Loan`: an immutable record of a fixed-rate, monthly annuity loan's inputs, checked when created. What-ifs use `dataclasses.replace`, which checks the copy the same way.
-- `build_schedule(loan)`, returning a `Schedule`: the loan and a tuple of `Repayment` records, one per repayment period. It refuses anything that isn't a `Loan` with `InvalidInputError`.
+- `build_schedule(loan)`, returning a `Schedule`: the loan and a tuple of `Repayment` records, one per repayment period.
+- `to_columns(schedule)`: the schedule as 15 columns in a fixed order, with exact 2-decimal-place money and 10-decimal-place rates, ready for `pl.DataFrame(...)` or `pd.DataFrame(...)`.
+- Every public function refuses an argument of the wrong type with `InvalidInputError`, naming the value received and how to make the right record.
 - Functions that describe a loan before building (`due_dates`, `maturity_date`, `term_years`) and summarise a schedule (`total_interest`, `total_repaid`).
 - `RepaymentFrequency`, with `MONTHLY`.
 - Due dates keep the start date's day of the month, moving to the last day of shorter months.
 - Each row and the final balance are checked, raising `CalculationError` if they don't add up.
 - `build_schedule` raises `InvalidInputError` when rounding the repayment to the penny would repay the loan before its last repayment, which can happen for small loans at high rates over long terms.
 - A known-answer test against a spreadsheet-calculated 25-year mortgage, and property tests that any loan reconciles and ends at 0.00.
-- Guide: building a schedule. Decision record 09: immutable records and functions as the public interface.
+- README Quickstart, from `examples/01_quickstart.py`, which runs in CI.
+- Guide: building a schedule, including the column layout for DataFrames. Decision records 09 (immutable records and functions as the public interface) and 10 (a column-oriented layout with a fixed schema).
 - Exceptions in `loanschedule.exceptions`: `LoanScheduleError` and its subclasses `InvalidInputError` and `CalculationError`, exported from the package.
 - Internal money handling: `Decimal`-only amounts, GBP, rounding half up to the penny, and a fixed decimal context so global `decimal` settings never change results.
 - Internal input validators (`validate_decimal`, `validate_rounding_mode`) that reject floats, ints, strings, NaN, Infinity and unknown rounding modes with messages stating the value received and the fix.

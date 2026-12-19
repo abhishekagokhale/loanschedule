@@ -13,6 +13,7 @@ from enum import Enum
 from loanschedule.internal.dates import repayment_dates
 from loanschedule.internal.money import calculation_context
 from loanschedule.internal.validators import (
+    validate_arguments,
     validate_date,
     validate_number_of_repayments,
     validate_principal,
@@ -114,11 +115,15 @@ class Loan:
         validate_rounding_mode(value=self.rounding_mode, name="rounding_mode")
 
 
+@validate_arguments
 def due_dates(loan: Loan) -> tuple[date, ...]:
     """Return the due date of every repayment, in order.
 
     Due dates keep the start date's day of the month. When a month is shorter, the repayment
     falls due on its last day, and returns to the original day afterwards.
+
+    Raises:
+        InvalidInputError: If ``loan`` isn't a :class:`Loan`.
 
     Example:
         >>> due_dates(Loan(
@@ -134,16 +139,25 @@ def due_dates(loan: Loan) -> tuple[date, ...]:
     )
 
 
+@validate_arguments
 def maturity_date(loan: Loan) -> date:
-    """Return the due date of the last repayment."""
+    """Return the due date of the last repayment.
+
+    Raises:
+        InvalidInputError: If ``loan`` isn't a :class:`Loan`.
+    """
     return due_dates(loan)[-1]
 
 
+@validate_arguments
 def term_years(loan: Loan) -> Decimal:
     """Return the loan's term in years: number of repayments / repayments per year.
 
     Not rounded, so a term that isn't a whole number of years has many decimal places, e.g.
     301 monthly repayments is ``Decimal('25.08333333333333333333333333')``.
+
+    Raises:
+        InvalidInputError: If ``loan`` isn't a :class:`Loan`.
     """
     with calculation_context():
         return Decimal(loan.number_of_repayments) / loan.repayment_frequency.per_year
