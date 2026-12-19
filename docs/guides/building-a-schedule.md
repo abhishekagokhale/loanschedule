@@ -113,3 +113,48 @@ Each `Repayment` has these fields:
 | `interest_capitalised` | `Decimal`, 2 dp | Interest added to the balance instead of paid: 0.00 for these loans |
 | `principal_repaid` | `Decimal`, 2 dp | The part of the repayment that reduces the balance |
 | `closing_balance` | `Decimal`, 2 dp | The balance after the repayment |
+
+## Columns for DataFrames
+
+`to_columns(schedule)` lays a schedule out as columns: a `dict` with one list per column and one value per repayment. DataFrame libraries take it directly, and loanschedule doesn't depend on any of them:
+
+```python
+import polars as pl
+import pandas as pd
+
+pl.DataFrame(to_columns(schedule))
+pd.DataFrame(to_columns(schedule))
+```
+
+The columns always come in this order:
+
+| Column | Python type | Polars type | Comes from |
+|---|---|---|---|
+| `loan_id` | `str` or `None` | `String` | The loan, on every row |
+| `scenario_label` | `str` | `String` | The loan, on every row |
+| `repayment_number` | `int` | `Int64` | Each repayment |
+| `accrual_start` | `date` | `Date` | Each repayment |
+| `due_date` | `date` | `Date` | Each repayment |
+| `accrual_days` | `int` | `Int64` | Each repayment |
+| `opening_balance` | `Decimal`, 2 dp | `Decimal`, scale 2 | Each repayment |
+| `annual_rate` | `Decimal`, 10 dp | `Decimal`, scale 10 | Each repayment |
+| `amount` | `Decimal`, 2 dp | `Decimal`, scale 2 | Each repayment |
+| `interest_paid` | `Decimal`, 2 dp | `Decimal`, scale 2 | Each repayment |
+| `interest_capitalised` | `Decimal`, 2 dp | `Decimal`, scale 2 | Each repayment |
+| `principal_repaid` | `Decimal`, 2 dp | `Decimal`, scale 2 | Each repayment |
+| `closing_balance` | `Decimal`, 2 dp | `Decimal`, scale 2 | Each repayment |
+| `original_principal` | `Decimal`, 2 dp | `Decimal`, scale 2 | The loan, rounded to the penny, on every row |
+| `currency` | `str` | `String` | Always `"GBP"` |
+
+- **Exact, fixed decimals.** Every money value has exactly 2 decimal places and every rate exactly 10, so each column has one fixed scale. Polars reads them as decimals rather than floats, so nothing is rounded on the way in.
+- **Every row names its loan.** The loan's details repeat on every row, so schedules for several loans, or a loan and its what-ifs, can be stacked into one table and still be told apart.
+- **An empty `loan_id`.** If the loan has no `loan_id`, that column holds `None` on every row, and Polars reads an all-`None` column as type `Null`. Give each loan a `loan_id`, or pass Polars a type for the column, such as `schema_overrides={"loan_id": pl.String}`.
+
+## Wrong argument types
+
+Every public function checks its argument's type. Passing something other than the record it expects raises `InvalidInputError`, rather than failing somewhere inside the library:
+
+```
+InvalidInputError: schedule must be a Schedule, but received None (NoneType).
+Use, for example, build_schedule(loan).
+```

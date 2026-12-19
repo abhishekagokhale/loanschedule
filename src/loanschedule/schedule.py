@@ -1,18 +1,21 @@
 """Build a loan's repayment schedule, and summarise it.
 
 :func:`build_schedule` turns a :class:`~loanschedule.Loan` into a :class:`Schedule`: the loan
-plus a tuple of :class:`Repayment` records. The totals are functions of a schedule.
+plus a tuple of :class:`Repayment` records. The totals are functions of a schedule, and
+:func:`to_columns` lays a schedule out as columns, ready for a DataFrame.
+
+Every function checks its argument's type with ``validate_arguments``.
 
 See ``docs/guides/building-a-schedule.md`` for a walk-through.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import date
 from decimal import Decimal
 
 from loanschedule.internal.calculation import calculate_annuity_schedule
-from loanschedule.internal.money import ZERO_AMOUNT, calculation_context
-from loanschedule.internal.validators import validate_type
+from loanschedule.internal.money import CURRENCY, ZERO_AMOUNT, calculation_context, round_money
+from loanschedule.internal.validators import validate_arguments
 from loanschedule.loan import Loan, due_dates
 
 
@@ -86,6 +89,7 @@ class Schedule:
     repayments: tuple[Repayment, ...] = field(repr=False)
 
 
+@validate_arguments
 def build_schedule(loan: Loan) -> Schedule:
     """Calculate the repayment schedule for ``loan``.
 
@@ -105,14 +109,6 @@ def build_schedule(loan: Loan) -> Schedule:
         >>> schedule.repayments[0].amount, total_interest(schedule)
         (Decimal('1111.66'), Decimal('133500.69'))
     """
-    validate_type(
-        value=loan,
-        name="loan",
-        expected=Loan,
-        description="a Loan",
-        example="Loan(original_principal=..., annual_rate=..., number_of_repayments=..., "
-        "start_date=...)",
-    )
     repayments = calculate_annuity_schedule(
         original_principal=loan.original_principal,
         annual_rate=loan.annual_rate,
@@ -125,15 +121,73 @@ def build_schedule(loan: Loan) -> Schedule:
     return Schedule(loan=loan, repayments=repayments)
 
 
+@validate_arguments
 def total_interest(schedule: Schedule) -> Decimal:
-    """Return the sum of interest paid over the life of the loan."""
+    """Return the sum of interest paid over the life of the loan.
+
+    Raises:
+        InvalidInputError: If ``schedule`` isn't a :class:`Schedule`.
+    """
     with calculation_context():
         return sum(
             (repayment.interest_paid for repayment in schedule.repayments), start=ZERO_AMOUNT
         )
 
 
+@validate_arguments
 def total_repaid(schedule: Schedule) -> Decimal:
-    """Return the sum of all repayments: principal plus interest."""
+    """Return the sum of all repayments: principal plus interest.
+
+    Raises:
+        InvalidInputError: If ``schedule`` isn't a :class:`Schedule`.
+    """
     with calculation_context():
         return sum((repayment.amount for repayment in schedule.repayments), start=ZERO_AMOUNT)
+
+
+@validate_arguments
+def to_columns(schedule: Schedule) -> dict[str, list[object]]:
+    """Return the schedule as columns: one list per column, one value per repayment.
+
+    Pass the result straight to a DataFrame library, e.g. ``pl.DataFrame(to_columns(schedule))``
+    or ``pd.DataFrame(to_columns(schedule))``. loanschedule itself doesn't depend on either.
+
+    The columns, in this order:
+
+    - ``loan_id`` and ``scenario_label``, from the loan, repeated on every row.
+    - The eleven fields of :class:`Repayment`, in their order, from ``repayment_number`` to
+      ``closing_balance``.
+    - ``original_principal`` (rounded to the penny, as the schedule uses it) and ``currency``,
+      repeated on every row.
+
+    Money has exactly 2 decimal places and ``annual_rate`` exactly 10, so each column has one
+    fixed scale. Repeating the loan's details on every row lets schedules for several loans, or
+    a loan and its what-ifs, be stacked in one table and still be told apart.
+
+    Raises:
+        InvalidInputError: If ``schedule`` isn't a :class:`Schedule`.
+
+    Example:
+        >>> columns = to_columns(build_schedule(Loan(
+        ...     original_principal=Decimal("200_000.00"), annual_rate=Decimal("0.045"),
+        ...     number_of_repayments=300, start_date=date(2027, 1, 1), loan_id="LOAN-001",
+        ... )))
+        >>> list(columns)[:4], len(columns)
+        (['loan_id', 'scenario_label', 'repayment_number', 'accrual_start'], 15)
+        >>> columns["amount"][:2], columns["loan_id"][0], columns["currency"][0]
+        ([Decimal('1111.66'), Decimal('1111.66')], 'LOAN-001', 'GBP')
+    """
+    loan, repayments = schedule.loan, schedule.repayments
+    per_repayment = len(repayments)
+    original_principal = round_money(amount=loan.original_principal, rounding=loan.rounding_mode)
+    columns: dict[str, list[object]] = {
+        "loan_id": [loan.loan_id] * per_repayment,
+        "scenario_label": [loan.scenario_label] * per_repayment,
+    }
+    for repayment_field in fields(Repayment):
+        columns[repayment_field.name] = [
+            getattr(repayment, repayment_field.name) for repayment in repayments
+        ]
+    columns["original_principal"] = [original_principal] * per_repayment
+    columns["currency"] = [CURRENCY] * per_repayment
+    return columns
