@@ -80,11 +80,11 @@ Decimal('1350.41')
 ## How the schedule is calculated
 
 - **Due dates.** The first repayment falls due one month after `start_date`. Each due date keeps the start date's day of the month. When a month is shorter, the repayment falls due on its last day and returns to the original day afterwards: a loan starting on 31 January falls due on 28 February (29 in a leap year), 31 March, 30 April, and so on.
-- **The repayment.** The level repayment is worked out once, at the start, with the annuity formula (the same as Excel's `PMT`), and rounded to the penny. At 0%, it's the principal divided by the number of repayments.
+- **The repayment.** The equal repayment is worked out once, at the start, with the annuity formula (the same as Excel's `PMT`), and rounded to the penny. At 0%, it's the principal divided by the number of repayments.
 - **Interest.** Each month's interest is the opening balance × yearly rate ÷ 12, rounded to the penny.
 - **The split.** The rest of the repayment, after interest, repays principal.
-- **The last repayment** is the opening balance plus that month's interest, so the loan closes at exactly 0.00. It differs from the level repayment by the pennies that rounding moved along the way (£1,114.35 instead of £1,111.66 for the example above).
-- **Checks.** Every row is checked to add up, and the schedule to end at 0.00. A failure raises `CalculationError`, which would mean a bug in the library (see [Exceptions](exceptions.md)).
+- **The last repayment** is the opening balance plus that month's interest, so the loan closes at exactly 0.00. It differs from the equal repayment by the pennies that rounding moved along the way (£1,114.35 instead of £1,111.66 for the example above).
+- **Checks.** Every repayment is checked to add up, and the schedule to end at 0.00. A failure raises `CalculationError`, which would mean a bug in the library (see [Exceptions](exceptions.md)).
 - **Loans that rounding would overpay.** Rounding the repayment to the penny moves it by up to half a penny a month, and interest compounds that. For ordinary loans it only changes the last repayment by a few pounds. For a small loan at a high rate over a long term, it can matter a lot:
   - If the repayment was rounded up, it can repay the loan before the last repayment. `build_schedule` then raises `InvalidInputError`, naming the repayment that overpays and asking for fewer repayments or a larger principal. For example, £1,482.59 at 24% over 419 months, or £1.50 at 0% over 300 months (1p a month clears it by month 150).
   - If it was rounded down, the last repayment grows instead: £1,482.59 at 25% over 419 months ends with a last repayment of £1,513.48.

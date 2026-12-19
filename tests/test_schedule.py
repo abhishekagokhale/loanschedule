@@ -70,7 +70,7 @@ def test_build_schedule_refuses_anything_but_a_loan(value: object, received: str
 def test_rounding_mode_decides_how_the_repayment_is_rounded(
     mortgage_with: MakeMortgage, rounding_mode: str, expected_repayment: Decimal
 ) -> None:
-    """The level repayment, unrounded 1111.66495…, rounds according to ``rounding_mode``.
+    """The equal repayment, unrounded 1111.66495…, rounds according to ``rounding_mode``.
 
     Why: ``rounding_mode`` is a public input that changes every figure. The unrounded value is
     Excel's PMT, from the known-answer workbook, so the expected values don't come from this
@@ -96,7 +96,9 @@ def test_principal_is_rounded_to_the_penny(mortgage_with: MakeMortgage) -> None:
 def test_zero_rate_loan_repays_principal_in_equal_parts(mortgage_with: MakeMortgage) -> None:
     """At 0%, £1,200 over 12 months is repaid as twelve £100 repayments with no interest.
 
-    Why: The annuity formula divides by zero at a 0% rate, so it takes a separate branch.
+    Why: Interest-free loans are real, e.g. buy now, pay later plans that charge no interest
+    when repaid on schedule. The annuity formula divides by zero at a 0% rate, so these take a
+    separate branch.
     """
     schedule = build_schedule(
         mortgage_with(

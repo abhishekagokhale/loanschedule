@@ -129,6 +129,7 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
 - **Docstrings** use the Google style, with an `Example:` section. Examples are run as tests (`--doctest-modules`), so they must be correct.
 - **Error messages** state what was expected, **the value actually received**, and how to fix it, e.g. `annual_rate must be a Decimal, but received 0.045 (float). … Use Decimal("0.045") instead.` Every test of an error checks the message with `pytest.raises(SomeError, match=…)` (use `re.escape` for exact text), not just the exception type.
 - **Input checks** are `validate_…` functions in `loanschedule/internal/validators.py`. Each returns `None` if the value is valid, and otherwise raises `InvalidInputError` naming the argument, what's wrong, and the fix. They never convert or round a value. Yes/no questions are `is_…` functions instead, and transformations use verbs such as `round_money`.
+- **Checks of the library's own results** are `check_…` functions next to the calculation they check, such as `check_repayment_adds_up`. Like validators, each returns `None` or raises, but they raise `CalculationError`, because a failure means a bug in the library rather than a bad input.
 - **Internal code** lives in `loanschedule/internal/`. It may import `loanschedule.exceptions` and other internal modules, but nothing else from the package (enforced by an architecture test). When internal code must create a public record, the caller passes a function that makes it, as `build_schedule` does with `make_row`.
 
 ## Documentation layout

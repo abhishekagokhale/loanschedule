@@ -9,7 +9,7 @@ import re
 from collections.abc import Callable
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -254,6 +254,16 @@ def test_boundary_inputs_are_accepted(mortgage_with: MakeMortgage, changes: dict
     """
     loan = mortgage_with(**changes)
     assert len(build_schedule(loan).repayments) == loan.number_of_repayments
+
+
+def test_arguments_must_be_named(mortgage_inputs: dict[str, Any]) -> None:
+    """Passing a loan's inputs by position raises ``TypeError``.
+
+    Why: An early warning if keyword-only arguments are ever removed. Principal, rate and number
+    of repayments are easy to swap by mistake when passed by position.
+    """
+    with pytest.raises(TypeError, match="positional"):
+        cast(Any, Loan)(*mortgage_inputs.values())
 
 
 def test_loan_shows_every_input_including_defaults(mortgage_with: MakeMortgage) -> None:

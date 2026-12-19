@@ -38,6 +38,10 @@ dev = [
     "mypy>=1.13",
     "ty>=0.0.1",
     "pre-commit>=3.7",
+    # Polars reads the known-answer workbook in the end-to-end tests. Its read_excel uses the
+    # fastexcel engine. Development only: loanschedule itself doesn't depend on Polars.
+    "polars>=1.0",
+    "fastexcel>=0.11",
 ]
 
 [project.urls]

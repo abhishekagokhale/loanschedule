@@ -8,29 +8,19 @@ copy disagrees.
 
 import csv
 import dataclasses
-import zipfile
 from collections.abc import Callable
-from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
-from xml.etree import ElementTree
+
+import polars as pl
 
 from loanschedule import Loan, build_schedule, total_interest, total_repaid
+from loanschedule.internal.money import RATE_DECIMAL_PLACES
 
 KNOWN_ANSWERS = Path(__file__).parent / "data" / "known_answers"
 
-SPREADSHEET_EPOCH = date(1899, 12, 30)
-"""Day 0 of spreadsheet date numbers: Excel and LibreOffice store 1 January 2027 as 46388."""
-
-COLUMN_FORMATS: dict[str, Callable[[str], str]] = {
-    "repayment_number": lambda value: str(int(Decimal(value))),
-    "accrual_start": lambda value: str(SPREADSHEET_EPOCH + timedelta(days=int(Decimal(value)))),
-    "due_date": lambda value: str(SPREADSHEET_EPOCH + timedelta(days=int(Decimal(value)))),
-    "accrual_days": lambda value: str(int(Decimal(value))),
-    "annual_rate": lambda value: str(Decimal(value).quantize(Decimal("1E-10"))),
-}
-"""How to turn each workbook cell into the text the schedule prints. Every other column is money,
-shown with 2 decimal places."""
+WORKBOOK_HEADER_ROW = 8
+"""The header's position in the workbook, counting from 0: inputs and notes fill the rows above."""
 
 
 def schedule_as_text(loan: Loan) -> list[dict[str, str]]:
@@ -47,42 +37,32 @@ def read_known_answer_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(line for line in file if not line.startswith("#")))
 
 
-def read_known_answer_workbook(path: Path) -> list[dict[str, str]]:
-    """Return the schedule rows of a known-answer workbook, as text formatted like the schedule.
+def read_known_answer_workbook(path: Path, *, number_of_repayments: int) -> list[dict[str, str]]:
+    """Return a known-answer workbook's repayments, as text formatted like the schedule's.
 
-    Reads the values the spreadsheet calculated and stored when it was last recalculated, using
-    only the standard library. The header row is the row whose first cell is
-    ``repayment_number``; every row below it whose column A holds a whole number is a repayment.
-    The totals and check rows under the schedule are skipped.
+    Polars reads the values the spreadsheet calculated. Spreadsheets store every number as a
+    float, so whole numbers become ``int`` and amounts are written with the schedule's decimal
+    places: 2 for money, 10 for the rate.
     """
-    namespace = {"sheet": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-    with zipfile.ZipFile(path) as workbook:
-        sheet = ElementTree.fromstring(workbook.read("xl/worksheets/sheet1.xml"))
-    rows = []
-    for row in sheet.iterfind(".//sheet:sheetData/sheet:row", namespace):
-        cells = {}
-        for cell in row.iterfind("sheet:c", namespace):
-            column = "".join(character for character in cell.get("r", "") if character.isalpha())
-            text = cell.findtext("sheet:v", namespaces=namespace)
-            if text is None:
-                text = cell.findtext("sheet:is/sheet:t", namespaces=namespace)
-            cells[column] = text
-        rows.append([cells.get(column) for column in "ABCDEFGHIJK"])
-    header_index = next(i for i, row in enumerate(rows) if row[0] == "repayment_number")
-    header = [str(name) for name in rows[header_index]]
-    repayments = [row for row in rows[header_index + 1 :] if (row[0] or "").isdigit()]
+    workbook = pl.read_excel(
+        path,
+        read_options={"header_row": WORKBOOK_HEADER_ROW, "n_rows": number_of_repayments},
+    )
+    whole_numbers, dates = ("repayment_number", "accrual_days"), ("accrual_start", "due_date")
+    workbook = workbook.with_columns(
+        pl.col(*whole_numbers).cast(pl.Int64),
+        pl.col(*dates).cast(pl.Date),
+        pl.exclude(*whole_numbers, *dates).cast(pl.Float64),
+    )
     return [
         {
-            name: COLUMN_FORMATS.get(name, money_text)(str(value))
-            for name, value in zip(header, row, strict=True)
+            name: f"{value:.{RATE_DECIMAL_PLACES if name == 'annual_rate' else 2}f}"
+            if isinstance(value, float)
+            else str(value)
+            for name, value in row.items()
         }
-        for row in repayments
+        for row in workbook.iter_rows(named=True)
     ]
-
-
-def money_text(value: str) -> str:
-    """Return a spreadsheet number as money text with 2 decimal places: ``750`` → ``750.00``."""
-    return str(Decimal(value).quantize(Decimal("0.01")))
 
 
 def test_end_to_end_loan_amortization_schedule_output_csv(
@@ -116,5 +96,9 @@ def test_end_to_end_loan_amortization_schedule_output_xlsx(
     Why: The CSV is exported from this workbook. Checking the workbook too proves the export
     didn't change any figure, so both committed copies of the known answer can be trusted.
     """
-    expected = read_known_answer_workbook(KNOWN_ANSWERS / "annuity_200k_4.5pct_300m.xlsx")
-    assert schedule_as_text(mortgage_with()) == expected
+    loan = mortgage_with()
+    expected = read_known_answer_workbook(
+        KNOWN_ANSWERS / "annuity_200k_4.5pct_300m.xlsx",
+        number_of_repayments=loan.number_of_repayments,
+    )
+    assert schedule_as_text(loan) == expected

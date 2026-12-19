@@ -11,8 +11,8 @@ import pytest
 from loanschedule import CalculationError
 from loanschedule.internal.calculation import (
     check_final_balance,
-    check_row_balances,
-    level_repayment,
+    check_repayment_adds_up,
+    equal_repayment,
 )
 from loanschedule.internal.money import ZERO_AMOUNT
 
@@ -28,15 +28,15 @@ from loanschedule.internal.money import ZERO_AMOUNT
         (Decimal("1_000.00"), Decimal("0.15"), 3, Decimal("341.70")),
     ],
 )
-def test_level_repayment_matches_excel_pmt(
+def test_equal_repayment_matches_excel_pmt(
     principal: Decimal, annual_rate: Decimal, number_of_repayments: int, expected: Decimal
 ) -> None:
-    """The level repayment equals ``ROUND(PMT(rate/12, n, -principal), 2)`` for monthly loans.
+    """The equal repayment equals ``ROUND(PMT(rate/12, n, -principal), 2)`` for monthly loans.
 
     Why: Users check schedules against Excel. Expected values were calculated with ``PMT`` in a
     spreadsheet, not with this library.
     """
-    repayment = level_repayment(
+    repayment = equal_repayment(
         principal=principal,
         periodic_rate=annual_rate / 12,
         number_of_repayments=number_of_repayments,
@@ -76,7 +76,7 @@ def test_row_that_does_not_add_up_raises_calculation_error(
         "closing_balance": Decimal("199_638.34"),
     } | figures
     with pytest.raises(CalculationError, match=f"^{re.escape(expected_message)}$"):
-        check_row_balances(repayment_number=1, **row)
+        check_repayment_adds_up(repayment_number=1, **row)
 
 
 def test_wrong_final_balance_raises_calculation_error() -> None:

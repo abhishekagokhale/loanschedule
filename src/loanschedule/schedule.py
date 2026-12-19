@@ -93,7 +93,7 @@ def build_schedule(loan: Loan) -> Schedule:
 
     Raises:
         InvalidInputError: If ``loan`` isn't a :class:`~loanschedule.Loan`, or if rounding the
-            level repayment to the penny would repay the loan before the last repayment.
+            equal repayment to the penny would repay the loan before the last repayment.
             Rounding up overpays by up to half a penny a month, and interest compounds that, so
             this can happen for small loans at high rates over long terms.
 

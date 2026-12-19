@@ -1,11 +1,11 @@
 """The calculation behind ``build_schedule()``: a fixed-rate annuity loan.
 
-The level repayment is solved once, at the start. Then each repayment period runs the same
+The equal repayment is solved once, at the start. Then each repayment period runs the same
 steps:
 
 1. Interest for the period: opening balance * yearly rate / repayments per year, rounded to
    the penny.
-2. Repayment: the level repayment. The last repayment is the opening balance plus interest
+2. Repayment: the equal repayment. The last repayment is the opening balance plus interest
    instead, so the loan closes exactly.
 3. Split: principal repaid = repayment - interest.
 4. Refuse the loan if rounding has overpaid it before the last repayment.
@@ -34,7 +34,7 @@ from loanschedule.internal.money import (
 Row = TypeVar("Row")
 
 
-def level_repayment(
+def equal_repayment(
     *,
     principal: Decimal,
     periodic_rate: Decimal,
@@ -47,10 +47,10 @@ def level_repayment(
     ``principal * r / (1 - (1 + r) ** -n)``, or ``principal / n`` when the rate is zero.
 
     Example:
-        >>> level_repayment(principal=Decimal("200_000.00"), periodic_rate=Decimal("0.00375"),
+        >>> equal_repayment(principal=Decimal("200_000.00"), periodic_rate=Decimal("0.00375"),
         ...                 number_of_repayments=300)
         Decimal('1111.66')
-        >>> level_repayment(principal=Decimal("1_200.00"), periodic_rate=Decimal("0"),
+        >>> equal_repayment(principal=Decimal("1_200.00"), periodic_rate=Decimal("0"),
         ...                 number_of_repayments=12)
         Decimal('100.00')
     """
@@ -83,7 +83,7 @@ def periodic_interest(
     return round_money(amount=unrounded_interest, rounding=rounding)
 
 
-def check_row_balances(
+def check_repayment_adds_up(
     *,
     repayment_number: int,
     opening_balance: Decimal,
@@ -93,7 +93,7 @@ def check_row_balances(
     principal_repaid: Decimal,
     closing_balance: Decimal,
 ) -> None:
-    """Check that one row's figures add up.
+    """Check that one repayment's figures add up.
 
     The repayment must equal interest paid plus principal repaid, and the closing balance must
     equal the opening balance plus capitalised interest minus principal repaid.
@@ -102,7 +102,7 @@ def check_row_balances(
         CalculationError: If either doesn't hold. This signals a bug in the library.
 
     Example:
-        >>> check_row_balances(repayment_number=1, opening_balance=Decimal("200_000.00"),
+        >>> check_repayment_adds_up(repayment_number=1, opening_balance=Decimal("200_000.00"),
         ...                    amount=Decimal("1_111.66"), interest_paid=Decimal("750.00"),
         ...                    interest_capitalised=ZERO_AMOUNT, principal_repaid=Decimal("361.66"),
         ...                    closing_balance=Decimal("199_638.34"))
@@ -166,7 +166,7 @@ def calculate_annuity_schedule(
         rounding: The :mod:`decimal` rounding mode for money.
 
     Raises:
-        InvalidInputError: If rounding the level repayment to the penny would repay the loan
+        InvalidInputError: If rounding the equal repayment to the penny would repay the loan
             before the last repayment. Rounding up overpays by up to half a penny a month, and
             interest compounds that, so this can happen for small loans at high rates over
             long terms.
@@ -186,7 +186,7 @@ def calculate_annuity_schedule(
         # Same value, shown with exactly RATE_DECIMAL_PLACES places in every row.
         rate_in_rows = annual_rate.quantize(Decimal(1).scaleb(-RATE_DECIMAL_PLACES))
         periodic_rate = annual_rate / repayments_per_year
-    repayment = level_repayment(
+    repayment = equal_repayment(
         principal=principal,
         periodic_rate=periodic_rate,
         number_of_repayments=number_of_repayments,
@@ -212,7 +212,7 @@ def calculate_annuity_schedule(
                 f"{repayment} overpays it at repayment {number}, before the last one. "
                 "Use fewer repayments or a larger original_principal."
             )
-        check_row_balances(
+        check_repayment_adds_up(
             repayment_number=number,
             opening_balance=balance,
             amount=amount,
