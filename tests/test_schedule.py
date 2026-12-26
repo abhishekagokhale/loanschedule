@@ -1,7 +1,8 @@
-"""Tests for building schedules with ``build_schedule`` and summarising them.
+"""Tests for building schedules with ``build_schedule``, and summarising them.
 
-The whole-schedule comparison with the known answer is in ``tests/test_end_to_end_integration.py``.
-Input checks and due dates are tested in ``tests/test_loan.py``.
+``to_columns`` is tested in ``tests/test_columns.py``, and the whole-schedule comparison with the
+known answer in ``tests/test_end_to_end_integration.py``. Input checks and due dates are tested
+in ``tests/test_loan.py``.
 """
 
 import dataclasses
@@ -19,6 +20,7 @@ from loanschedule import (
     InvalidInputError,
     Loan,
     build_schedule,
+    to_columns,
     total_interest,
     total_repaid,
 )
@@ -230,7 +232,8 @@ def test_any_loan_reconciles_every_repayment_and_ends_at_zero(
 ) -> None:
     """Any valid loan's repayments add up, chain together, and end at 0.00.
 
-    The totals must also match the principal. The only other allowed outcome is the explained
+    The totals must also match the principal, and its columns must line up with 2 decimal places
+    for money. The only other allowed outcome is the explained
     overpaying error (see the table above).
 
     Why: The known answer covers one loan; this covers the rules for every loan, including
@@ -253,3 +256,6 @@ def test_any_loan_reconciles_every_repayment_and_ends_at_zero(
         previous_closing = repayment.closing_balance
     assert schedule.repayments[-1].closing_balance == Decimal("0.00")
     assert total_repaid(schedule) - total_interest(schedule) == loan.original_principal
+    columns = to_columns(schedule)
+    assert {len(values) for values in columns.values()} == {len(schedule.repayments)}
+    assert {cast(Decimal, value).as_tuple().exponent for value in columns["amount"]} == {-2}

@@ -116,7 +116,7 @@ convention = "google"
 python_version = "3.11"
 strict = true
 warn_unreachable = true
-files = ["src", "tests", ".github/scripts"]
+files = ["src", "tests", "examples", ".github/scripts"]
 
 [[tool.mypy.overrides]]
 module = ["hypothesis.*"]

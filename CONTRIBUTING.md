@@ -124,6 +124,8 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
       """
   ```
 - **Fixtures** describe the scenario they represent, the expected outcome and the source of any figures. Test data used by more than one test module lives in fixtures in `tests/conftest.py`, such as `mortgage_with`, which builds the known-answer loan with any inputs changed.
+- **Examples** in `examples/` all run in CI (`tests/examples/test_every_example_runs.py`), and each one has its own tests in a file named after it: `examples/01_quickstart.py` → `tests/examples/test_01_quickstart.py`. The README Quickstart is copied from `examples/01_quickstart.py`, and a test fails if the two differ, so update both together.
+- **Column names are defined once in the library,** in `internal/column_schema.py`, which `to_columns` (in `columns.py`) builds from. The tests keep their own hand-written copy (the `expected_columns` fixture) rather than importing it, because the columns are a promise to users: a test reading them from the code would agree with any mistake there. Changing a column means editing both.
 - **End-to-end tests** compare whole schedules with known answers, in `tests/test_end_to_end_integration.py`, with one test per known-answer file.
 - **Ad-hoc `print()` calls show while tests run,** in the terminal and in PyCharm, because pytest is configured with `--capture=tee-sys`. Remove them before committing.
 - **Docstrings** use the Google style, with an `Example:` section. Examples are run as tests (`--doctest-modules`), so they must be correct.
