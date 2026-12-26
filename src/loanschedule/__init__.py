@@ -1,8 +1,8 @@
-"""Extensible loan amortization schedule generator.
+"""Loan amortisation schedules in Python.
 
-With pluggable amortization strategy, interest rate path or day count convention.
+Fixed-rate monthly annuity loans, exact Decimal money, and DataFrame-ready output.
 
-The library is under active development. The first release is 0.1.
+Start with :class:`Loan` and :func:`build_schedule`. See the README for a quickstart.
 """
 
 from loanschedule.columns import to_columns
