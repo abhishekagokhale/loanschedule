@@ -63,6 +63,7 @@ Immutable records (`Loan`, `Schedule`, `Repayment`) are passed to plain function
 flowchart TD
     subgraph public["Public: loanschedule"]
         schedule["schedule.py<br/>builds the schedule"]
+        columns["columns.py<br/>schedule as columns"]
         loan["loan.py<br/>inputs and checks"]
         exceptions["exceptions.py<br/>error types"]
     end
@@ -71,11 +72,15 @@ flowchart TD
         validators["validators.py<br/>checks each input"]
         dates["dates.py<br/>due dates, month-end rule"]
         money["money.py<br/>Decimal rounding and context"]
+        column_schema["column_schema.py<br/>column names and kinds"]
     end
     schedule --> loan
     schedule --> calculation
     schedule --> money
     schedule --> validators
+    columns --> schedule
+    columns --> column_schema
+    columns --> money
     loan --> validators
     loan --> dates
     loan --> money

@@ -1,12 +1,11 @@
-"""Tests that every example runs, and that the README's Quickstart matches its example exactly."""
+"""Tests for ``examples/01_quickstart.py``: what it prints, and the README's copy of it."""
 
 import runpy
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).parents[1]
-EXAMPLES = sorted((ROOT / "examples").glob("*.py"))
+ROOT = Path(__file__).parents[2]
 QUICKSTART = ROOT / "examples" / "01_quickstart.py"
 
 QUICKSTART_OUTPUT = """\
@@ -18,16 +17,6 @@ Total repaid:      £333,500.69
 As columns:        15 columns of 300 rows
 """
 """What the quickstart prints: the known-answer mortgage's figures."""
-
-
-@pytest.mark.parametrize("example", EXAMPLES, ids=lambda path: path.name)
-def test_every_example_runs(example: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """Each script in ``examples/`` runs to the end and prints something.
-
-    Why: Examples are often the first code a new user copies. A broken one costs their trust.
-    """
-    runpy.run_path(str(example), run_name="__main__")
-    assert capsys.readouterr().out
 
 
 def test_quickstart_prints_the_known_answer_figures(capsys: pytest.CaptureFixture[str]) -> None:

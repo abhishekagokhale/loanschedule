@@ -1,7 +1,8 @@
-"""Tests for building schedules with ``build_schedule``, summarising them, and their columns.
+"""Tests for building schedules with ``build_schedule``, and summarising them.
 
-The whole-schedule comparison with the known answer is in ``tests/test_end_to_end_integration.py``.
-Input checks and due dates are tested in ``tests/test_loan.py``.
+``to_columns`` is tested in ``tests/test_columns.py``, and the whole-schedule comparison with the
+known answer in ``tests/test_end_to_end_integration.py``. Input checks and due dates are tested
+in ``tests/test_loan.py``.
 """
 
 import dataclasses
@@ -208,90 +209,6 @@ def test_loans_schedules_and_repayments_are_immutable(
     records = {"loan": loan, "schedule": schedule, "repayment": schedule.repayments[0]}
     with pytest.raises(dataclasses.FrozenInstanceError):
         setattr(records[record], attribute, None)
-
-
-COLUMN_SCHEMA = [
-    "loan_id",
-    "scenario_label",
-    "repayment_number",
-    "accrual_start",
-    "due_date",
-    "accrual_days",
-    "opening_balance",
-    "annual_rate",
-    "amount",
-    "interest_paid",
-    "interest_capitalised",
-    "principal_repaid",
-    "closing_balance",
-    "original_principal",
-    "currency",
-]
-"""The documented column order of ``to_columns``."""
-
-MONEY_COLUMNS = [
-    "opening_balance",
-    "amount",
-    "interest_paid",
-    "interest_capitalised",
-    "principal_repaid",
-    "closing_balance",
-    "original_principal",
-]
-
-
-def test_to_columns_follows_the_documented_schema(mortgage_with: MakeMortgage) -> None:
-    """The columns are exactly the documented 15, in order, each one value per repayment.
-
-    Why: The column names and order are a contract: users' DataFrame code and the planned
-    exports rely on them, so any change must be deliberate.
-    """
-    schedule = build_schedule(mortgage_with(loan_id="LOAN-001"))
-    columns = to_columns(schedule)
-    assert list(columns) == COLUMN_SCHEMA
-    assert {len(values) for values in columns.values()} == {300}
-
-
-def test_to_columns_gives_each_column_one_type_and_one_scale(mortgage_with: MakeMortgage) -> None:
-    """Each column holds one Python type; money has 2 decimal places and the rate exactly 10.
-
-    Why: DataFrame libraries read a column as one type with one fixed scale, so a stray 1 or
-    3 decimal places, or a mixed type, would change the column's type or lose precision.
-    """
-    columns = to_columns(build_schedule(mortgage_with(loan_id="LOAN-001")))
-    assert {name: {type(value) for value in values} for name, values in columns.items()} == {
-        "loan_id": {str},
-        "scenario_label": {str},
-        "repayment_number": {int},
-        "accrual_start": {date},
-        "due_date": {date},
-        "accrual_days": {int},
-        "annual_rate": {Decimal},
-        **{name: {Decimal} for name in MONEY_COLUMNS},
-        "currency": {str},
-    }
-    for name in MONEY_COLUMNS:
-        assert {cast(Decimal, value).as_tuple().exponent for value in columns[name]} == {-2}
-    assert {cast(Decimal, value).as_tuple().exponent for value in columns["annual_rate"]} == {-10}
-
-
-def test_to_columns_matches_the_repayments_and_repeats_the_loan(
-    mortgage_with: MakeMortgage,
-) -> None:
-    """Each repayment column equals that field of every repayment; loan columns repeat the loan.
-
-    Why: The columns must be the same figures as the schedule, rearranged, and every row must
-    say which loan it belongs to once several schedules share a table.
-    """
-    loan = mortgage_with(loan_id="LOAN-001", scenario_label="rates +2%")
-    schedule = build_schedule(loan)
-    columns = to_columns(schedule)
-    for name in COLUMN_SCHEMA[2:13]:
-        assert columns[name] == [getattr(repayment, name) for repayment in schedule.repayments]
-    assert set(columns["loan_id"]) == {"LOAN-001"}
-    assert set(columns["scenario_label"]) == {"rates +2%"}
-    assert set(columns["original_principal"]) == {Decimal("200_000.00")}
-    assert set(columns["currency"]) == {"GBP"}
 
 
 any_loan_inputs = st.fixed_dictionaries(

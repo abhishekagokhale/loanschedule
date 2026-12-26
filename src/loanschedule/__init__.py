@@ -5,6 +5,7 @@ With pluggable amortization strategy, interest rate path or day count convention
 The library is under active development. The first release is 0.1.
 """
 
+from loanschedule.columns import to_columns
 from loanschedule.exceptions import (
     CalculationError,
     InvalidInputError,
@@ -21,7 +22,6 @@ from loanschedule.schedule import (
     Repayment,
     Schedule,
     build_schedule,
-    to_columns,
     total_interest,
     total_repaid,
 )
