@@ -21,7 +21,7 @@ It needs Python 3.11 or later.
 
 ## Quickstart
 
-Then describe a loan and build its schedule. This is [`examples/01_quickstart.py`](https://github.com/abhishekagokhale/loanschedule/blob/main/examples/01_quickstart.py):
+Describe a loan and build its schedule. This is [`examples/01_quickstart.py`](https://github.com/abhishekagokhale/loanschedule/blob/main/examples/01_quickstart.py):
 
 ```python
 from datetime import date
