@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "loanschedule"
 dynamic = ["version"]
-description = "Extensible loan amortization schedule generator with pluggable amortization strategy, interest rate path or day count convention"
+description = "Loan amortisation schedules in Python: fixed-rate monthly annuity loans, exact Decimal money, and DataFrame-ready output"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Abhishek Gokhale" }]
 keywords = ["loan", "amortization", "amortisation", "schedule", "mortgage", "finance"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Intended Audience :: Financial and Insurance Industry",
     "Operating System :: OS Independent",

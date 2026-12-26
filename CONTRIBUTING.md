@@ -30,6 +30,41 @@ Thanks for your interest. This guide covers how to set up, how work is organised
 - **Using PyCharm:** set the project interpreter to `.venv` (Settings → Python Interpreter → Add → Existing).
 - **Line endings:** the repository uses LF (Unix) line endings everywhere, enforced by `.gitattributes` and `.editorconfig`, so Windows and Linux checkouts are identical. PyCharm follows `.editorconfig` automatically.
 
+## How the code fits together
+
+Immutable records (`Loan`, `Schedule`, `Repayment`) are passed to plain functions, which return new records ([decision record 09](docs/design_decisions/09-records-and-functions.md)). Solid arrows mean "imports"; dashed arrows mean "raises errors defined in". Public modules may import internal ones, never the other way round.
+
+```mermaid
+flowchart TD
+    subgraph public["Public: loanschedule"]
+        schedule["schedule.py<br/>builds the schedule"]
+        columns["columns.py<br/>schedule as columns"]
+        loan["loan.py<br/>inputs and checks"]
+        exceptions["exceptions.py<br/>error types"]
+    end
+    subgraph internal["Internal: loanschedule.internal"]
+        calculation["calculation.py<br/>the repayment loop"]
+        validators["validators.py<br/>checks each input"]
+        dates["dates.py<br/>due dates, month-end rule"]
+        money["money.py<br/>Decimal rounding and context"]
+        column_schema["column_schema.py<br/>column names and kinds"]
+    end
+    schedule --> loan
+    schedule --> calculation
+    schedule --> money
+    schedule --> validators
+    columns --> schedule
+    columns --> column_schema
+    columns --> money
+    loan --> validators
+    loan --> dates
+    loan --> money
+    calculation --> money
+    validators --> money
+    calculation -.-> exceptions
+    validators -.-> exceptions
+```
+
 ## Managing dependencies
 
 - **Runtime dependencies are added deliberately** (decision record [04](docs/design_decisions/04-runtime-dependencies.md)): each needs a clear benefit and its own decision record.
@@ -92,7 +127,7 @@ Releases are **major or minor only** (0.1, 0.2 … 1.0; no patch releases), publ
 
 ### Release X.Y
 1. Close or move every open issue in the `vX.Y` milestone.
-2. Check `__version__` in `src/loanschedule/__init__.py` is `"X.Y.0"`, and date the `CHANGELOG.md` entry.
+2. Check `__version__` in `src/loanschedule/__init__.py` is `"X.Y.0"`, and that the `CHANGELOG.md` entry has the release date. If the tag goes out on a later day, update the date first.
 3. Tag and push:
    ```bash
    git tag vX.Y
