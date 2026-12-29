@@ -16,3 +16,4 @@ To add one, copy [`template.md`](template.md) to the next number and fill it in.
 | [08](08-exception-hierarchy.md) | One base exception with specific subclasses |
 | [09](09-records-and-functions.md) | Immutable records and functions as the public interface |
 | [10](10-column-oriented-schema.md) | A column-oriented layout with a fixed schema for DataFrames |
+| [11](11-recalculate-on-rate-change.md) | Recalculate the equal repayment only when the rate changes |
