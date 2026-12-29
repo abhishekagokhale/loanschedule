@@ -115,7 +115,7 @@ def build_schedule(loan: Loan) -> Schedule:
     )
     repayments = calculate_annuity_schedule(
         original_principal=loan.original_principal,
-        annual_rate=loan.annual_rate,
+        annual_rates=(loan.annual_rate,) * loan.number_of_repayments,
         start_date=loan.start_date,
         due_dates=due_dates(loan),
         repayments_per_year=loan.repayment_frequency.per_year,

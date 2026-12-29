@@ -1,15 +1,19 @@
-"""The calculation behind ``build_schedule()``: a fixed-rate annuity loan.
+"""The calculation behind ``build_schedule()``: an annuity loan whose rate can change.
 
-The equal repayment is solved once, at the start. Then each repayment period runs the same
-steps:
+Each repayment has its own yearly rate. Each repayment period runs the same steps:
 
-1. Interest for the period: opening balance * yearly rate / repayments per year, rounded to
+1. If the rate differs from the previous repayment's (or this is the first repayment), solve
+   the equal repayment for the current balance, the rate and the repayments left. Otherwise
+   keep the equal repayment from before, so repayments stay level within each rate.
+2. Interest for the period: opening balance * yearly rate / repayments per year, rounded to
    the penny.
-2. Repayment: the equal repayment. The last repayment is the opening balance plus interest
+3. Repayment: the equal repayment. The last repayment is the opening balance plus interest
    instead, so the loan closes exactly.
-3. Split: principal repaid = repayment - interest.
-4. Refuse the loan if rounding has overpaid it before the last repayment.
-5. Check the row adds up. After the last row, check the final closing balance.
+4. Split: principal repaid = repayment - interest.
+5. Refuse the loan if rounding has overpaid it before the last repayment.
+6. Check the row adds up. After the last row, check the final closing balance.
+
+With the same rate for every repayment, step 1 solves the equal repayment once, at the start.
 
 Internal code can't import the public row class, so the caller passes a ``make_row`` function
 that turns each row's values into a row.
@@ -144,57 +148,72 @@ def check_final_balance(*, final_balance: Decimal, expected_final_balance: Decim
 def calculate_annuity_schedule(
     *,
     original_principal: Decimal,
-    annual_rate: Decimal,
+    annual_rates: tuple[Decimal, ...],
     start_date: date,
     due_dates: tuple[date, ...],
     repayments_per_year: int,
     make_row: Callable[..., Row],
     rounding: str = DEFAULT_ROUNDING,
 ) -> tuple[Row, ...]:
-    """Calculate a fixed-rate annuity schedule from already-validated inputs.
+    """Calculate an annuity schedule, with a yearly rate per repayment, from validated inputs.
 
     ``original_principal`` is rounded to the penny first. There is one repayment per due date.
+    The equal repayment is recalculated only where the rate changes, never at other times: see
+    decision record 11.
 
     Args:
         original_principal: The amount borrowed.
-        annual_rate: The yearly rate, as a fraction.
+        annual_rates: The yearly rate, as a fraction, for each repayment in order. Must have
+            one rate per due date. Rates are compared by value, so ``Decimal("0.045")`` then
+            ``Decimal("0.0450")`` isn't a change.
         start_date: When interest starts accruing for the first repayment.
         due_dates: The due date of every repayment, in order.
-        repayments_per_year: Used to turn the yearly rate into a periodic one.
+        repayments_per_year: Used to turn a yearly rate into a periodic one.
         make_row: Called once per repayment with the row's values as keyword arguments, named
             like ``Repayment``'s fields. Its results are returned in order.
         rounding: The :mod:`decimal` rounding mode for money.
 
     Raises:
-        InvalidInputError: If rounding the equal repayment to the penny would repay the loan
+        InvalidInputError: If rounding an equal repayment to the penny would repay the loan
             before the last repayment. Rounding up overpays by up to half a penny a month, and
             interest compounds that, so this can happen for small loans at high rates over
             long terms.
-        CalculationError: If a row or the final balance doesn't add up (a library bug).
+        CalculationError: If ``annual_rates`` and ``due_dates`` differ in length, or a row or
+            the final balance doesn't add up (library bugs).
 
     Example:
         >>> rows = calculate_annuity_schedule(
-        ...     original_principal=Decimal("1_200.00"), annual_rate=Decimal("0"),
+        ...     original_principal=Decimal("1_200.00"),
+        ...     annual_rates=(Decimal("0.12"), Decimal("0.24")),
         ...     start_date=date(2027, 1, 1), due_dates=(date(2027, 2, 1), date(2027, 3, 1)),
         ...     repayments_per_year=12, make_row=dict)
-        >>> [(row["amount"], row["closing_balance"]) for row in rows]
-        [(Decimal('600.00'), Decimal('600.00')), (Decimal('600.00'), Decimal('0.00'))]
-    """
+        >>> [(row["annual_rate"], row["amount"], row["closing_balance"]) for row in rows]
+        [(Decimal('0.1200000000'), Decimal('609.01'), Decimal('602.99')), (Decimal('0.2400000000'), Decimal('615.05'), Decimal('0.00'))]
+    """  # noqa: E501
     number_of_repayments = len(due_dates)
+    if len(annual_rates) != number_of_repayments:
+        raise CalculationError(
+            f"Expected one annual rate per repayment ({number_of_repayments}), but received "
+            f"{len(annual_rates)}. This is a bug in loanschedule: please report it."
+        )
     principal = round_money(amount=original_principal, rounding=rounding)
-    with calculation_context():
-        # Same value, shown with exactly RATE_DECIMAL_PLACES places in every row.
-        rate_in_rows = annual_rate.quantize(Decimal(1).scaleb(-RATE_DECIMAL_PLACES))
-        periodic_rate = annual_rate / repayments_per_year
-    repayment = equal_repayment(
-        principal=principal,
-        periodic_rate=periodic_rate,
-        number_of_repayments=number_of_repayments,
-        rounding=rounding,
-    )
     rows: list[Row] = []
     balance, accrual_start = principal, start_date
-    for number, due_date in enumerate(due_dates, start=1):
+    previous_rate: Decimal | None = None
+    repayment, repayment_set_at = ZERO_AMOUNT, 0
+    for number, (due_date, annual_rate) in enumerate(
+        zip(due_dates, annual_rates, strict=True), start=1
+    ):
+        if annual_rate != previous_rate:
+            with calculation_context():
+                periodic_rate = annual_rate / repayments_per_year
+            repayment = equal_repayment(
+                principal=balance,
+                periodic_rate=periodic_rate,
+                number_of_repayments=number_of_repayments - number + 1,
+                rounding=rounding,
+            )
+            previous_rate, repayment_set_at = annual_rate, number
         interest = periodic_interest(
             balance=balance,
             annual_rate=annual_rate,
@@ -205,11 +224,14 @@ def calculate_annuity_schedule(
             amount = balance + interest if number == number_of_repayments else repayment
             principal_repaid = amount - interest
             closing = balance - principal_repaid
+            # Same value, shown with exactly RATE_DECIMAL_PLACES places in every row.
+            rate_in_row = annual_rate.quantize(Decimal(1).scaleb(-RATE_DECIMAL_PLACES))
         if closing < 0:
             raise InvalidInputError(
-                f"A loan of {principal} at an annual rate of {annual_rate} can't be repaid in "
-                f"{number_of_repayments} equal repayments rounded to the penny: the repayment of "
-                f"{repayment} overpays it at repayment {number}, before the last one. "
+                f"A loan of {principal} can't be repaid in {number_of_repayments} equal "
+                f"repayments rounded to the penny: the repayment of {repayment}, set at "
+                f"repayment {repayment_set_at} for an annual rate of {annual_rate}, overpays "
+                f"it at repayment {number}, before the last one. "
                 "Use fewer repayments or a larger original_principal."
             )
         check_repayment_adds_up(
@@ -228,7 +250,7 @@ def calculate_annuity_schedule(
                 due_date=due_date,
                 accrual_days=(due_date - accrual_start).days,
                 opening_balance=balance,
-                annual_rate=rate_in_rows,
+                annual_rate=rate_in_row,
                 amount=amount,
                 interest_paid=interest,
                 interest_capitalised=ZERO_AMOUNT,

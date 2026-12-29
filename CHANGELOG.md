@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- When rounding the equal repayment would repay a loan before its last repayment, the `InvalidInputError` message now says which repayment and rate set that repayment.
+
+### Development
+- The internal calculation takes a yearly rate for each repayment and recalculates the equal repayment only where the rate changes (decision record 11). Fixed-rate schedules are unchanged.
+- A second known answer: a 2-year fix at 4.5% reverting to 6.99%, as a workbook and CSV, tested through the internal calculation; property tests with random step rates.
+
 ## [0.1] - 2026-12-26
 
 The first release: fixed-rate monthly annuity schedules, with exact money and DataFrame-ready output.

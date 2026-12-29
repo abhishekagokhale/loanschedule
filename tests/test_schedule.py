@@ -120,17 +120,19 @@ def test_zero_rate_loan_repays_principal_in_equal_parts(mortgage_with: MakeMortg
             Decimal("1.50"),
             Decimal("0"),
             300,
-            "A loan of 1.50 at an annual rate of 0 can't be repaid in 300 equal repayments "
-            "rounded to the penny: the repayment of 0.01 overpays it at repayment 151, before "
-            "the last one. Use fewer repayments or a larger original_principal.",
+            "A loan of 1.50 can't be repaid in 300 equal repayments rounded to the penny: "
+            "the repayment of 0.01, set at repayment 1 for an annual rate of 0, overpays it at "
+            "repayment 151, before the last one. Use fewer repayments or a larger "
+            "original_principal.",
         ),
         (
             Decimal("1_482.59"),
             Decimal("0.24"),
             419,
-            "A loan of 1482.59 at an annual rate of 0.24 can't be repaid in 419 equal "
-            "repayments rounded to the penny: the repayment of 29.66 overpays it at repayment "
-            "417, before the last one. Use fewer repayments or a larger original_principal.",
+            "A loan of 1482.59 can't be repaid in 419 equal repayments rounded to the penny: "
+            "the repayment of 29.66, set at repayment 1 for an annual rate of 0.24, overpays it "
+            "at repayment 417, before the last one. Use fewer repayments or a larger "
+            "original_principal.",
         ),
     ],
     ids=["1p a month at 0%", "small loan at 24% over 35 years"],
