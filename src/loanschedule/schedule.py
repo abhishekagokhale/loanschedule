@@ -119,7 +119,7 @@ def build_schedule(loan: Loan) -> Schedule:
         start_date=loan.start_date,
         due_dates=due_dates(loan),
         repayments_per_year=loan.repayment_frequency.per_year,
-        make_row=Repayment,
+        row_factory=Repayment,
         rounding=loan.rounding_mode,
     )
     return Schedule(loan=loan, repayments=repayments)

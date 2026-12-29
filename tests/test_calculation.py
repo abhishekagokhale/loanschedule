@@ -43,7 +43,7 @@ def monthly_schedule(
             start_date=start, number_of_repayments=len(annual_rates), repayments_per_year=12
         ),
         repayments_per_year=12,
-        make_row=dict,
+        row_factory=dict,
     )
 
 
@@ -243,7 +243,7 @@ def test_one_rate_per_repayment_is_required() -> None:
             start_date=date(2027, 1, 1),
             due_dates=(date(2027, 2, 1), date(2027, 3, 1), date(2027, 4, 1)),
             repayments_per_year=12,
-            make_row=dict,
+            row_factory=dict,
         )
 
 

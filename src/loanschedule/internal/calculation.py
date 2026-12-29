@@ -15,16 +15,17 @@ Each repayment has its own yearly rate. Each repayment period runs the same step
 
 With the same rate for every repayment, step 1 solves the equal repayment once, at the start.
 
-Internal code can't import the public row class, so the caller passes a ``make_row`` function
-that turns each row's values into a row.
+The calculation works out each row's values, but doesn't decide what a row is. Internal code
+can't import the public ``Repayment`` class (``schedule.py`` imports this module, so importing
+back would be circular), so the caller passes in a :class:`RowFactory` that builds each row
+from its values: ``build_schedule`` passes ``Repayment``, and tests pass ``dict``.
 
 Internal module: see ``docs/guides/building-a-schedule.md`` for the user-facing rules.
 """
 
-from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
-from typing import TypeVar
+from typing import Protocol, TypeVar
 
 from loanschedule.exceptions import CalculationError, InvalidInputError
 from loanschedule.internal.money import (
@@ -36,6 +37,34 @@ from loanschedule.internal.money import (
 )
 
 Row = TypeVar("Row")
+Row_co = TypeVar("Row_co", covariant=True)
+
+
+class RowFactory(Protocol[Row_co]):
+    """Builds one schedule row from its values, all given as keyword arguments.
+
+    The arguments are named and typed like the fields of the public ``Repayment``, so mypy
+    checks that ``Repayment`` fits: a field renamed, added or retyped on one side but not the
+    other fails type checking. ``dict`` fits too, giving plain dictionaries.
+    """
+
+    def __call__(
+        self,
+        *,
+        repayment_number: int,
+        accrual_start: date,
+        due_date: date,
+        accrual_days: int,
+        opening_balance: Decimal,
+        annual_rate: Decimal,
+        amount: Decimal,
+        interest_paid: Decimal,
+        interest_capitalised: Decimal,
+        principal_repaid: Decimal,
+        closing_balance: Decimal,
+    ) -> Row_co:
+        """Return the row for one repayment."""
+        ...
 
 
 def equal_repayment(
@@ -152,7 +181,7 @@ def calculate_annuity_schedule(
     start_date: date,
     due_dates: tuple[date, ...],
     repayments_per_year: int,
-    make_row: Callable[..., Row],
+    row_factory: RowFactory[Row],
     rounding: str = DEFAULT_ROUNDING,
 ) -> tuple[Row, ...]:
     """Calculate an annuity schedule, with a yearly rate per repayment, from validated inputs.
@@ -169,8 +198,10 @@ def calculate_annuity_schedule(
         start_date: When interest starts accruing for the first repayment.
         due_dates: The due date of every repayment, in order.
         repayments_per_year: Used to turn a yearly rate into a periodic one.
-        make_row: Called once per repayment with the row's values as keyword arguments, named
-            like ``Repayment``'s fields. Its results are returned in order.
+        row_factory: Builds each row the schedule returns. Called once per repayment, in order,
+            with that repayment's values as keyword arguments (see :class:`RowFactory`).
+            ``build_schedule`` passes ``Repayment``; tests pass ``dict``. It's passed in
+            because this internal module can't import the public ``Repayment`` class.
         rounding: The :mod:`decimal` rounding mode for money.
 
     Raises:
@@ -186,7 +217,7 @@ def calculate_annuity_schedule(
         ...     original_principal=Decimal("1_200.00"),
         ...     annual_rates=(Decimal("0.12"), Decimal("0.24")),
         ...     start_date=date(2027, 1, 1), due_dates=(date(2027, 2, 1), date(2027, 3, 1)),
-        ...     repayments_per_year=12, make_row=dict)
+        ...     repayments_per_year=12, row_factory=dict)
         >>> [(row["annual_rate"], row["amount"], row["closing_balance"]) for row in rows]
         [(Decimal('0.1200000000'), Decimal('609.01'), Decimal('602.99')), (Decimal('0.2400000000'), Decimal('615.05'), Decimal('0.00'))]
     """  # noqa: E501
@@ -244,7 +275,7 @@ def calculate_annuity_schedule(
             closing_balance=closing,
         )
         rows.append(
-            make_row(
+            row_factory(
                 repayment_number=number,
                 accrual_start=accrual_start,
                 due_date=due_date,
